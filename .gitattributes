@@ -597,6 +597,10 @@
 fonts/title.woff2 -filter -diff -merge -text
 fonts/reading.woff2 -filter -diff -merge -text
 fonts/promise.woff2 -filter -diff -merge -text
+fonts/menu.woff2 -filter -diff -merge -text
+fonts/body.woff2 -filter -diff -merge -text
+art/marks/*.png -filter -diff -merge -text
+art/marks/*.jpg -filter -diff -merge -text
 
 # 翻译，translate
 # po

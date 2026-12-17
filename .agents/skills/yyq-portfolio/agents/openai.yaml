@@ -1,0 +1,4 @@
+interface:
+  display_name: "杨远秋作品集维护"
+  short_description: "维护杨远秋的地图作品集、简历和游戏阅历，检查交互并生成离线版"
+  default_prompt: "请用 $yyq-portfolio 维护我的作品集，验证地图、菜单及离线页面。"
