@@ -8,7 +8,7 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8')
 function embed(file) {
   const data = fs.readFileSync(path.join(root, file))
   if (data.subarray(0, 7).toString() === 'version') throw Error('Unexpected LFS pointer: '+file)
-  const mime = {'.woff2':'font/woff2','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp'}[path.extname(file)]
+  const mime = {'.ogg':'audio/ogg','.woff2':'font/woff2','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp'}[path.extname(file)]
   return 'data:'+mime+';base64,'+data.toString('base64')
 }
 
@@ -25,10 +25,13 @@ const code = [
 const style = read('style.css').replace(/fonts\/[\w-]+\.woff2/g, embed)
 const licenses = ['noto','allura'].map(n=>read('fonts/'+n+'-OFL.txt')).join('\n')
 const html = read('index.html')
+  .replace(/data-file="([\w-]+\.ogg)"/g,(_,file)=> 'data-file="'+embed(file)+'"')
   .replace(/<link rel="stylesheet" href="style\.css[^"]*">/,()=>'<style>'+style+'</style>\n<!--\n'+licenses+'\n-->')
   .replace(/<script(?: defer)? src="(?:atlas|content|effects|app)\.js[^"]*"><\/script>/g,'')
   .replace('</body>',()=>'<script>'+code+'</script></body>')
-if (/art\/|fonts\/[\w-]+\.woff2|<(?:link|script)\b[^>]*(?:src|href)=/.test(html) || !html.includes('<style>'+style)) {
+// Ignore base64 payloads: encoded music can itself contain "art/".
+const markup = html.replace(/data:[\w/-]+;base64,[A-Za-z0-9+/=]+/g,'data:')
+if (/art\/|fonts\/[\w-]+\.woff2|data-file="(?!data:)|<(?:link|script)\b[^>]*(?:src|href)=/.test(markup) || !html.includes('<style>'+style)) {
   throw Error('Unbundled dependency; check HTML, font and gallery references')
 }
 fs.writeFileSync(target, html, {flag:'wx'})

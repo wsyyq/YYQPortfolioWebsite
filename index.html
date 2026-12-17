@@ -6,10 +6,10 @@
 <meta name="theme-color" content="#061324">
 <title>杨远秋 Zachary ｜ 游戏策划作品集</title>
 <meta name="description" content="杨远秋的游戏策划作品集。战斗 AI、关卡与系统设计，UE 和 Unity 项目，以及腾讯、杭州炎魂、网易互娱实习经历。">
-<link rel="stylesheet" href="style.css?v=cities2">
+<link rel="stylesheet" href="style.css?v=lines3">
 <script defer src="content.js"></script>
-<script defer src="effects.js?v=cities2"></script>
-<script defer src="app.js?v=cities2"></script>
+<script defer src="effects.js?v=lines3"></script>
+<script defer src="app.js?v=lines3"></script>
 <script src="atlas.js"></script>
 </head>
 <body>
@@ -18,7 +18,12 @@
 <header>
 <div class="signature"><button id="symbol" aria-label="切换标记和菜单图标" title="切换标记和菜单图标"></button><a href="#home" class="brand" aria-label="杨远秋作品集首页"><span>ZACHARY</span><small>PORTFOLIO</small></a></div>
 <span class="inscription" lang="en">No Promise to Keep</span>
-<div class="contact"><button id="sound" aria-pressed="true" title="切换音效"><i></i><span>音效</span></button><button id="contact">联系我</button></div>
+<div class="contact">
+<button id="sound" aria-pressed="true" title="切换音效"><i></i><span>音效</span></button>
+<button id="music" title="音乐" aria-label="音乐" aria-haspopup="dialog" aria-controls="jukebox"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l12-3v12M9 9l12-3"/><ellipse cx="5.5" cy="18" rx="3.5" ry="3"/><ellipse cx="17.5" cy="15" rx="3.5" ry="3"/></svg><span>音乐</span></button>
+<a id="goHome" href="#home" title="主菜单" aria-label="主菜单"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11 12 2l10 9M5 9v12h5v-7h4v7h5V9"/></svg><span>主菜单</span></a>
+<button id="contact" aria-label="联系我" title="联系我"><span>联系我</span></button>
+</div>
 </header>
 <main id="main"></main>
 <footer><span id="hint"></span><div id="keys"><kbd>↑</kbd><kbd>↓</kbd> 选择　<kbd>Enter</kbd> 确认　<kbd>Esc</kbd> 返回</div></footer>
@@ -28,6 +33,21 @@
 <div class="dialogbar"><b>菜单图标 · 教育背景 / 实习经历</b></div><div id="pairOptions"></div>
 <p>点选即可预览，选择仅保存在当前浏览器。</p></dialog>
 <dialog id="mail" aria-label="联系方式"><div class="dialogbar"><b>联系杨远秋</b><button data-close>关闭</button></div><div class="letter"><h2>游戏策划 · 寻找工作机会</h2><p class="intro">我是杨远秋，华南师范大学 2027 届本科生。我在网易互娱、杭州炎魂和腾讯参与过 NPC 行为与关卡开发，也在学生项目中兼任策划和程序。</p><a href="mailto:zachary.yuanqiu@foxmail.com" id="address">zachary.yuanqiu@foxmail.com</a><button class="action" id="copy">复制邮箱</button><details class="credit"><summary>地图数据来源</summary>海岸线与河流：Natural Earth（1:10m、1:50m）。标记用于说明个人经历。</details></div></dialog>
+<audio id="bgm" loop preload="none"></audio>
+<dialog id="jukebox" aria-label="音乐选择">
+ <div class="dialogbar"><b>音乐选择</b><button data-close>关闭</button></div>
+ <div class="player">
+  <div class="playRow"><small>FINAL FANTASY VII</small><button id="musicToggle" role="switch" aria-label="背景音乐" aria-checked="true">音乐 · 开</button></div>
+  <div id="tracks">
+   <button data-file="prelude.ogg" aria-pressed="true"><i>01</i><strong>プレリュード（水晶序曲）</strong><small>植松伸夫　/　鈴木克崇</small></button>
+   <button data-file="hollow.ogg" aria-pressed="false"><i>02</i><strong>Hollow</strong><small>Yosh</small></button>
+   <button data-file="freedom.ogg" aria-pressed="false"><i>03</i><strong>自由の代償（自由的代价）</strong><small>石元丈晴</small></button>
+   <button data-file="angel.ogg" aria-pressed="false"><i>04</i><strong>再臨：片翼の天使</strong><small>植松伸夫</small></button>
+  </div>
+  <div class="playRow"><span id="playState" role="status">待播放</span><output id="playTime">0:00</output></div>
+  <input id="progress" type="range" min="0" max="1" step="0.1" value="0" aria-label="播放进度">
+ </div>
+</dialog>
 <noscript>杨远秋 · 游戏策划作品集。请启用 JavaScript 浏览菜单，或邮件联系 zachary.yuanqiu@foxmail.com。</noscript>
 </body>
 </html>

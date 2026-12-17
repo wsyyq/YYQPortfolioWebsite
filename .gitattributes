@@ -601,6 +601,10 @@ fonts/menu.woff2 -filter -diff -merge -text
 fonts/body.woff2 -filter -diff -merge -text
 art/marks/*.png -filter -diff -merge -text
 art/marks/*.jpg -filter -diff -merge -text
+prelude.ogg -filter -diff -merge -text
+hollow.ogg -filter -diff -merge -text
+freedom.ogg -filter -diff -merge -text
+angel.ogg -filter -diff -merge -text
 
 # 翻译，translate
 # po

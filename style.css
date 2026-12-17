@@ -100,7 +100,7 @@ dialog[open]{animation:appear .34s cubic-bezier(.17,.75,.2,1)}
 
 .origin{display:flex;gap:7px;align-items:center;margin-top:14px;font-size:14px;color:#e0f2ff}
 .origin span{color:#90c5da;font-size:13px}.origin i{height:13px;width:1px;background:var(--line);margin:0 7px}
-.byCity .menu{margin-top:24px;max-height:46vh;overflow:auto;scrollbar-width:thin;scrollbar-color:#73bfcf #032140;padding:5px 14px 5px 30px;margin-left:-30px;min-width:312px;width:33vw}
+.byCity .menu{margin-top:24px;overflow:visible;padding:5px 14px 5px 30px;margin-left:-30px;min-width:312px;width:33vw}
 .byCity .option{min-height:clamp(42px,5.6vh,66px);gap:12px;padding-inline:13px}
 .byCity .option b{letter-spacing:.03em;font-size:16px}
 .cityBack,.cityDetail span{display:flex;align-items:center;gap:8px;color:#a1fff6;letter-spacing:.1em;font-size:15px}
@@ -280,11 +280,15 @@ dd{font-size:17px;max-width:45em}
 .near span{grid-column:1/-1;display:flex;align-items:center;gap:12px;letter-spacing:.12em;font-size:13px}
 .near span:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#76d6e988,transparent)}
 .near a{justify-content:center;white-space:nowrap;min-height:35px}
-.mapTip{position:absolute;left:49%;top:4%;transform:translateX(-50%);white-space:nowrap;z-index:1;display:flex;align-items:center;gap:8px;padding:7px 12px;color:#cdf6ff;background:linear-gradient(100deg,#041b35dc,#09294470);border-left:2px solid #82f8ed;letter-spacing:.035em;font-size:14px;text-shadow:0 1px 3px #021223}
+.mapTip{display:none;align-items:center;gap:6px;font-size:13px;color:#add0e6;white-space:nowrap}
+#keys .mapTip{display:inline-flex;vertical-align:middle;margin-left:23px;border-left:1px solid var(--line);padding-left:20px}
+@media(min-width:741px) and (max-width:920px){
+ body[data-depth="0"] #keys{display:block;font-size:0}
+ #keys kbd{display:none}
+}
 .mapTip svg{color:var(--aqua)}
 .byCity .mapTip{display:none}
 @media(min-width:741px) and (max-width:1180px){
- .mapTip{top:4%;left:48%;font-size:12px;padding:5px 8px}
  .compass{display:none}
  .near{max-width:29vw;gap:5px}
  .byCity .briefTop{padding:9px 13px;font-size:14px;letter-spacing:.04em}
@@ -293,7 +297,7 @@ dd{font-size:17px;max-width:45em}
  .near a{padding-inline:3px!important}
 }
 @media(max-width:740px){
- .mapTip{top:auto;bottom:-14px;left:50%;right:auto;transform:translate(-50%,100%);white-space:nowrap;font-size:13px;padding:4px 10px}
+ .mapTip{display:flex;position:absolute;bottom:-39px;right:0}
  .near{align-self:center}
  .near a{padding:6px 3px!important;min-height:42px}
  .home:not(.byCity) .chart{margin-bottom:39px}
@@ -317,7 +321,6 @@ dd{font-size:17px;max-width:45em}
 @media(min-width:741px) and (max-height:740px){
  .identity h1{font-size:clamp(49px,7.6vh,57px)}
  .home:not(.byCity) .menu{margin-top:16px}
- .byCity .menu{max-height:42vh}
  .byCity .identity h1{font-size:46px}.byCity .near{margin-top:8px}
  .home{padding-block:10px}
 }
@@ -338,152 +341,144 @@ dd{font-size:17px;max-width:45em}
  .arrive>*:not(.menu){animation:reframe .4s both}
 }
 @media(max-width:375px){.inscription{font-size:16px;top:calc(100% + 25px)}}
-.arrive ~ .chart .path{animation:restoreRoute .88s both}
-@keyframes restoreRoute{0%,55%{opacity:0}100%{opacity:1}}
+.path{inset:0;transform-origin:0 0;transform:var(--camera,none);transition:transform var(--journey),opacity .86s ease-in-out;pointer-events:none}
+.focused .path{opacity:0}
 @media(max-width:740px){
  .home{justify-content:flex-start}
  .byCity .cityBack{font-size:13px}
  .byCity .chart{margin-top:38px}
 }
 
-/* Markers share a geographic anchor. The plate stays readable at both zoom levels. */
-.pin span{display:grid;grid-template-columns:auto auto;align-items:center;column-gap:9px;position:absolute;white-space:nowrap;line-height:1.4;padding:6px 12px;color:#e0f8ff;background:linear-gradient(110deg,#06243ff5,#071932e8);border-bottom:1px solid #8adfee;letter-spacing:.04em;transition:background-color .3s}
-.pin span b{font:600 clamp(15px,1.16vw,21px)/1.5 var(--display)}
-.pin small{display:block;grid-column:2;font:12px/1.4 "Microsoft YaHei",sans-serif;letter-spacing:.15em;color:#9fd3e8}
-.pin small u{font-size:9px;letter-spacing:.14em;text-decoration:none;margin-left:4px}
-.pin span:before{content:"";position:absolute;bottom:-1px;right:100%;width:27px;border-top:1px solid;transform-origin:right}
-.pin:is(.hot,:hover,:focus-visible) span{color:#ffeda2;border-color:#ffe18a;background:linear-gradient(100deg,#564428ee,#091f36f7)}
-.pin.hot small{color:#f5e6c0}
-.pin span>svg,.org{grid-row:1/3;display:block;width:33px;height:35px;overflow:hidden;position:relative;mix-blend-mode:screen}
+/* One or two rows per city, always followed by the same location caption. */
+.pin:before,.pin:after{pointer-events:none}
+.pin .anchor{display:grid;place-items:center;width:100%;height:100%}
+.pin span{position:absolute;white-space:nowrap;display:grid;gap:3px;line-height:1.4;letter-spacing:.035em;--caption:20px}
+.pin span:before{content:"";position:absolute;bottom:var(--caption);right:100%;width:27px;border-top:1px solid;transform-origin:right}
+.pin .plate{display:grid;grid-template-columns:54px auto;align-items:center;gap:9px;min-height:39px;padding:4px 11px 4px 6px;color:#e0f8ff;background:linear-gradient(110deg,#06243ff5,#071932ea);border-bottom:1px solid #8adfee}
+.pin b{font:600 clamp(15px,1.16vw,21px)/1.45 var(--display)}
+.pin .abbr{display:none}
+.pin small{padding-left:6px;font:12px/17px "Microsoft YaHei",sans-serif;letter-spacing:.14em;color:#b6def2;text-shadow:0 1px 3px #001128,0 0 4px #02172b}
+.pin small u{font-size:9px;text-decoration:none;margin-left:4px}
+.pin:is(:hover,:focus-visible,.hot) small{color:#f5e6c0}
+.pin:is(.hot,:focus-visible,:hover) .plate{color:#ffeda2;border-color:#ffe18a;background:linear-gradient(100deg,#564428f5,#091f36fa)}
+.focused .pin.hot .plate{box-shadow:0 0 15px #ffd7753d}
+.focused .hangzhou.hot .plate:not(.chosen){color:#e0f8ff;background:#06243ff5;border-color:#8adfee;box-shadow:none}
+.pin.hangzhou .plate:is(:hover,:focus-visible){border-left:3px solid #fff4bc;filter:brightness(1.24)}
+.org{justify-self:center;display:block;overflow:hidden;position:relative;mix-blend-mode:screen;width:29px;height:29px}
 .org img{display:block;width:100%;height:100%;object-fit:contain}
-.schoolSeal{border-radius:50%;height:auto!important;aspect-ratio:1}
+.schoolSeal{border-radius:50%}
 .schoolSeal img{width:127%;height:127%;transform:translate(-10.8%,-10.8%);filter:grayscale(1) invert(1) brightness(1.35)}
 .scnu img{filter:grayscale(1) contrast(1.15) brightness(1.42)}
-.org.shvfs{width:66px;height:30px}
+.org.shvfs{width:54px;height:24px}
 .shvfs img{width:290%;height:auto;filter:grayscale(1) invert(1) brightness(1.65)}
-.org.tencent{width:64px;height:20px}
+.org.tencent{width:54px;height:18px}
 .tencent img{width:190%;height:auto;transform:translate(-23.7%,-39%);filter:grayscale(1) contrast(1.8)}
-.org.netease{width:42px;height:32px}
+.org.netease{width:34px;height:26px}
 .netease img{width:251%;height:auto;filter:grayscale(1) brightness(4.2)}
-.pin.shanghai span{left:calc(50% + 32px);bottom:calc(50% + 24px)}
-.shanghai span:before{transform:rotate(-35deg)}
-.pin.hangzhou span{left:calc(50% + 36px);bottom:calc(50% - 50px)}
-.hangzhou span:before,.shenzhen span:before{width:43px;transform:rotate(54deg)}
-.pin.guangzhou span{left:50%;bottom:calc(50% + 38px);transform:translateX(-36%)}
-.guangzhou span:before{right:64%;transform:rotate(-90deg)}
-.pin.shenzhen span{left:calc(50% + 34px);bottom:calc(50% - 45px);padding-inline:9px}
-.pin.shenzhen u{display:none}
-.pin.zhuhai span{left:50%;top:calc(50% + 35px);border-top:1px solid currentColor;border-bottom:0;transform:translateX(-54%)}
-.zhuhai span:before{right:46%;top:0;bottom:auto;transform:rotate(90deg);width:21px}
-.focused .pin.hot span{box-shadow:0 0 15px #ffd7753d}
-.focused .pin.guangzhou span{bottom:calc(50% + 45px)}
+.org.yanhun{width:19px;height:30px}
+.yanhun img{width:497%;height:auto;filter:grayscale(1) contrast(2)}
+.shanghai span{left:calc(50% + 32px);bottom:calc(50% + 19px)}
+.shanghai span:before{transform:rotate(-50deg);width:38px}
+.hangzhou span{left:calc(50% + 32px);top:calc(50% + 20px)}
+.hangzhou span:before{top:0;bottom:auto;transform:rotate(32deg);width:25px}
+.guangzhou span{left:50%;bottom:calc(50% + 38px);transform:translateX(-82%)}
+.guangzhou span:before{right:18%;bottom:0;transform:rotate(-90deg);width:27px}
+.shenzhen span{left:calc(50% + 36px);bottom:calc(50% - 20px)}
+.shenzhen span:before{transform:rotate(0)}
+.zhuhai span{left:50%;top:calc(50% + 35px);transform:translateX(-58%)}
+.zhuhai span:before{right:42%;top:0;bottom:auto;transform:rotate(90deg);width:22px}
+.focused .pin.guangzhou span{bottom:calc(50% + 45px);transform:translateX(-38%)}
+.focused .pin.guangzhou span:before{right:62%}
 .focused .pin.zhuhai span{left:calc(50% - 32px);transform:translateX(-100%);top:calc(50% + 32px)}
 .focused .pin.zhuhai span:before{right:auto;left:100%;transform-origin:left;transform:rotate(-45deg);width:26px}
-.focused .pin.hangzhou span{bottom:calc(50% - 58px)}
-@media(min-width:741px) and (max-width:1279px){
- .pin span{padding:5px 8px;column-gap:6px}
- .pin small u{display:none}.pin span b{font-size:14px}
- .pin .org.shvfs{width:48px;height:22px}
- .pin.guangzhou span,.pin.zhuhai span{transform:translateX(-26%)}
- .pin.guangzhou span:before,.pin.zhuhai span:before{right:74%}
- .coast:not(.focused) .pin.shenzhen .org{display:none}
- .coast:not(.focused) .pin.shenzhen span{left:calc(50% + 22px);display:block}
- .coast:not(.focused) .pin.shenzhen span:before{transform:rotate(65deg);width:30px}
- .focused .pin.zhuhai span{transform:translateX(-100%)}
- .focused .pin.zhuhai span:before{right:auto}
-}
-@media(min-width:741px) and (max-width:1010px){
- .pin span b{font-size:13px}
- .pin .org.shvfs{width:38px;height:18px}
- .pin.shanghai span{left:calc(50% + 20px)}
- .pin.hangzhou span{left:calc(50% + 22px)}
- .pin.guangzhou span,.coast:not(.focused) .pin.zhuhai span{transform:translateX(-18%)}
- .pin.guangzhou span:before,.coast:not(.focused) .pin.zhuhai span:before{right:82%}
- .focused .pin.zhuhai span{left:calc(50% - 10px);transform:translateX(-91%)}
- .focused .pin.zhuhai span:before{left:90%;transform:rotate(-90deg)}
- .pin.zhuhai span>svg{width:21px}
- .pin.shenzhen span{padding-inline:6px}
-}
-@media(max-width:740px){
- .pin span,.pin.shenzhen span{padding:4px 7px;column-gap:6px}
- .pin span b{font-size:13px;letter-spacing:0}
- .pin small{font-size:10px}.pin small u{display:none}
- .pin span>svg,.pin .org{width:24px;height:26px}
- .pin .org.shvfs{width:44px;height:20px}
- .pin .org.netease{width:24px;height:19px}
- .pin .org.tencent{width:49px;height:16px}
- .chart{height:clamp(302px,80vw,390px)}
- .pin.shanghai span{left:auto;right:calc(50% + 18px);bottom:calc(50% + 22px)}
- .pin.shanghai span:before{right:auto;left:100%;width:17px;transform-origin:left;transform:rotate(45deg)}
- .coast:not(.focused) .pin.hangzhou span{left:calc(50% + 8px);bottom:calc(50% - 55px)}
- .coast:not(.focused) .pin.hangzhou span:before{right:100%;width:20px;transform:rotate(70deg)}
- .pin.guangzhou span{bottom:calc(50% + 23px)}
- .pin.guangzhou span:before{width:15px}
- .pin.shenzhen span{left:calc(50% + 19px);bottom:calc(50% - 33px)}
- .pin.shenzhen span:before{width:25px;transform:rotate(60deg)}
- .coast:not(.focused) .pin.zhuhai span{top:calc(50% + 19px);transform:translateX(-56%)}
- .coast:not(.focused) .pin.zhuhai span:before{right:44%;width:12px}
- .focused .pin.hot.guangzhou span{bottom:calc(50% + 33px)}
- .focused .pin.hot.shanghai span{bottom:calc(50% + 30px)}
- .focused .pin.hot.shenzhen span{left:calc(50% + 29px)}
- .focused .pin.hangzhou span{left:calc(50% + 14px);bottom:calc(50% - 57px)}
- .focused .pin.zhuhai span{left:50%;transform:translateX(-95%);top:calc(50% + 28px)}
- .focused .pin.zhuhai span:before{left:95%;transform:rotate(-90deg);width:18px}
-}
-@media(max-width:385px){
- .pin span b{font-size:12px}.pin span{column-gap:4px;padding-inline:4px}
- .pin .org.shvfs{width:33px;height:16px}
- .coast:not(.focused) .pin.hangzhou .org{display:none}
- .coast:not(.focused) .pin.hangzhou span{display:block}
-}
-
+.focused .pin.hangzhou span{top:auto;bottom:calc(50% + 30px)}
+.focused .pin.hangzhou span:before{top:auto;bottom:var(--caption);width:44px;transform:rotate(-57deg)}
 @media(min-width:741px){
- .coast:not(.focused) .shenzhen span{bottom:calc(50% - 34px)}
- .coast:not(.focused) .shenzhen span:before{transform:rotate(45deg);width:35px}
- .focused .pin.hangzhou:not(.hot) span{bottom:calc(50% + 10px)}
- .focused .pin.hangzhou:not(.hot) span:before{transform:rotate(-15deg);width:25px}
- .focused .shenzhen:not(.hot) span{bottom:calc(50% - 15px)}
- .focused .shenzhen:not(.hot) span:before{transform:rotate(24deg);width:26px}
+ .chart{left:calc(-1 * var(--edge))}
+ .coast{left:66.5%}
+ .spotlight{width:clamp(292px,26.5vw,470px)}
+ .compass{right:3%;top:44%;width:clamp(54px,4.8vw,92px)}
+ .coast:not(.focused) .shenzhen span{bottom:calc(50% + min(17vh,200px));left:calc(50% + 65px)}
+ .coast:not(.focused) .shenzhen span:before{bottom:0;transform:rotate(-68deg);width:min(17vh,202px)}
+}
+@media(max-width:1299px),(max-height:849px),(min-aspect-ratio:2/1){
+ .pin .longName,.pin small u{display:none}
+ .pin .abbr{display:block;font-size:14px}
+ .pin .plate{grid-template-columns:40px auto;min-height:31px;gap:5px;padding:3px 7px 3px 4px}
+ .pin .org{width:23px;height:23px}
+ .pin .org.tencent{width:40px;height:13px}
+ .pin .org.shvfs{width:40px;height:18px}
+ .pin .org.yanhun{width:15px;height:24px}
+ .pin .org.netease{width:26px;height:20px}
+ .coast:not(.focused) :is(.guangzhou,.zhuhai) span{transform:translateX(-50%)}
+ .coast:not(.focused) :is(.guangzhou,.zhuhai) span:before{right:50%}
+ .coast:not(.focused) .shenzhen span{left:calc(50% + 20px);bottom:calc(50% - 21px)}
+ .coast:not(.focused) .shenzhen span:before{transform:rotate(4deg);width:12px}
+ .focused .pin.hangzhou:not(.hot) span{left:calc(50% - 36px);transform:translateX(-100%);bottom:calc(50% + 18px)}
+ .focused .pin.hangzhou:not(.hot) span:before{left:100%;right:auto;transform-origin:left;transform:rotate(43deg);width:36px}
+ .focused .pin.shenzhen span{bottom:calc(50% + 30px)}
+ .focused .pin.shenzhen span:before{transform:rotate(-54deg);width:44px}
+}
+@media(min-width:741px) and (max-width:1279px){
+ .coast{left:64%}
+ .briefTop{padding-inline:15px}
 }
 @media(min-width:741px) and (max-width:1080px){
+ .coast{left:62%}
+ .spotlight{width:clamp(220px,28vw,300px)}
  .byCity .cityDetail p{display:none}
  .byCity .cityDetail b{font-size:16px}
  .byCity .cityDetail span{margin-top:4px}
- .coast:not(.focused) .pin.zhuhai span{transform:translateX(-45%)}
- .coast:not(.focused) .pin.zhuhai span:before{right:55%}
- .coast:not(.focused) .pin.guangzhou span{transform:translateX(-34%)}
- .coast:not(.focused) .pin.guangzhou span:before{right:66%}
-}
-@media(min-width:1280px) and (max-width:1439px),(min-width:1280px) and (max-aspect-ratio:16/10) and (max-height:760px),(min-width:1280px) and (min-aspect-ratio:17/10){
- .coast:not(.focused) .pin.shenzhen span{padding-inline:5px;column-gap:4px;left:calc(50% + 22px)}
- .coast:not(.focused) .pin.shenzhen .org{width:47px;height:15px}
+ .coast:not(.focused) :is(.guangzhou,.zhuhai) span{transform:translateX(-31%)}
+ .coast:not(.focused) :is(.guangzhou,.zhuhai) span:before{right:69%}
+ .focused .pin.zhuhai span{left:calc(50% - 15px)}
+ .focused .pin.shenzhen:not(.hot) span{left:calc(50% + 18px)}
 }
 @media(min-width:741px) and (max-height:720px){
- .coast:not(.focused){top:49%}
- .coast:not(.focused) .pin.shanghai span{bottom:calc(50% + 17px)}
+ .coast{top:49%}
+ .coast:not(.focused) .pin.hangzhou span{top:calc(50% + 6px)}
+ .coast:not(.focused) .pin.hangzhou span:before{transform:rotate(12deg)}
+}
+@media(min-width:741px) and (max-width:910px){
+ .focused .pin.hangzhou:not(.hot) span{left:calc(50% + 20px);transform:none;bottom:calc(50% + 12px)}
+ .focused .pin.hangzhou:not(.hot) span:before{right:100%;left:auto;transform-origin:right;transform:rotate(-55deg);width:22px}
+}
+@media(min-width:1081px) and (max-height:760px){
+ .byCity .cityDetail p{font-size:14px;line-height:1.5}
+ .byCity .cityDetail{padding:12px 16px}
+ .focused .pin.shenzhen:not(.hot) span{bottom:calc(50% + 58px)}
+ .focused .pin.shenzhen:not(.hot) span:before{transform:rotate(-65deg);width:70px}
 }
 @media(max-width:740px){
- .coast:not(.focused) .pin.shenzhen span{bottom:calc(50% - 18px)}
- .coast:not(.focused) .pin.shenzhen span:before{transform:rotate(39deg);width:19px}
- .coast:not(.focused) .pin.hangzhou span{bottom:calc(50% - 62px);left:calc(50% - 15px)}
- .coast:not(.focused) .pin.hangzhou span:before{width:21px;bottom:auto;top:0;right:auto;left:15px;transform-origin:left;transform:rotate(-90deg)}
- .coast:not(.focused) :is(.zhuhai,.shenzhen,.guangzhou) small{display:block}
-}
-#pairOptions{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:16px}
-#pairOptions button{border:1px solid var(--line);padding:14px 3px;font-size:13px;background:#1134577a}
-#pairOptions button span{display:flex;align-items:center;justify-content:center;gap:18px;margin-bottom:10px}
-#pairOptions svg{width:44px;height:44px;color:#b1f9ff}
-#pairOptions button:is(:hover,[aria-pressed=true]){border-color:var(--aqua);background:#1b566e}
-@media(max-width:520px){
- #pairOptions{grid-template-columns:1fr;padding:12px}
- #pairOptions button{display:flex;align-items:center;justify-content:space-evenly;padding:8px}
- #pairOptions button span{margin:0}#pairOptions svg{width:25px;height:25px}
+ .chart{height:clamp(302px,80vw,390px)}
+ .pin .abbr{font-size:13px}
+ .pin .plate{grid-template-columns:34px auto;gap:4px;min-height:28px;padding:3px 5px}
+ .pin small{font-size:10px;line-height:13px}
+ .pin span{--caption:16px}
+ .pin .org{width:20px;height:20px}
+ .pin .org.tencent{width:34px;height:12px}
+ .pin .org.shvfs{width:34px;height:15px}
+ .pin .org.yanhun{width:13px;height:20px}
+ .pin .org.netease{width:21px;height:16px}
+ .pin.shanghai span{left:auto;right:calc(50% + 18px);bottom:calc(50% + 19px)}
+ .pin.shanghai span:before{right:auto;left:100%;width:28px;transform-origin:left;transform:rotate(62deg)}
+ .coast:not(.focused) .pin.hangzhou span{left:calc(50% + 4px);top:calc(50% + 18px)}
+ .coast:not(.focused) .pin.hangzhou span:before{transform:rotate(78deg);width:11px}
+ .coast:not(.focused) .pin.guangzhou span{bottom:calc(50% + 19px)}
+ .pin.guangzhou span:before{width:12px}
+ .coast:not(.focused) .pin.zhuhai span{top:calc(50% + 22px)}
+ .pin.zhuhai span:before{width:14px}
+ .focused .pin.hangzhou.hot span{left:calc(50% + 20px);bottom:calc(50% - 24px)}
+ .focused .pin.hangzhou.hot span:before{transform:rotate(20deg);width:12px}
+ .focused .pin.hangzhou:not(.hot) span{top:auto;bottom:calc(50% - 60px);left:calc(50% + 17px);transform:none}
+ .focused .pin.hangzhou:not(.hot) span:before{right:100%;left:auto;transform-origin:right;transform:rotate(43deg);width:16px;top:0;bottom:auto}
+ .focused .pin.shenzhen span{bottom:calc(50% - 29px);left:calc(50% + 14px)}
+ .focused .pin.shenzhen span:before{transform:rotate(43deg);width:12px}
+ .focused .pin.zhuhai span{left:50%;transform:translateX(-95%);top:calc(50% + 28px)}
+ .focused .pin.zhuhai span:before{left:95%;transform:rotate(-90deg);width:18px}
 }
 
-/* Enamel navigation and a cool blue selection rail. */
-.pigments{position:absolute;width:0;height:0;pointer-events:none}
-.medal{width:35px;height:35px;overflow:visible;filter:drop-shadow(0 2px 2px #020916)}
-.medal g{filter:drop-shadow(0 1px 1px #000a)}
+/* Transparent menu glyphs and blue selection rail. */
 .menu .option{gap:14px;padding-inline:16px}
 .menu .option b,.byCity .menu .option b{font-weight:565;letter-spacing:.06em}
 .identity h1{font-weight:565;letter-spacing:.075em;font-size:clamp(42px,min(5.65vw,9.1vh),108px)}
@@ -494,7 +489,7 @@ body{font-family:"Segoe UI",AtlasText,"PingFang SC","Microsoft YaHei",sans-serif
 .option.selected b:before{content:"";position:absolute;pointer-events:none;inset:-3px -6px;z-index:-1;background:radial-gradient(ellipse 55% 22% at 20% 50%,#1795ff94,transparent);animation:swell 3.8s ease-in-out infinite}
 .option.selected b:after{content:"";position:absolute;pointer-events:none;top:-1px;left:0;height:2px;width:29%;background:linear-gradient(90deg,transparent,#bbffff,transparent);box-shadow:0 1px 9px #149eff;animation:glint 3.6s ease-in-out infinite}
 .option.selected b{transform:none}
-.option.selected .medal{filter:drop-shadow(0 0 5px #7dd7ff);animation:seal .45s ease-out}
+.menu .option.selected .icon:first-child{animation:seal .45s ease-out}
 @keyframes signal{0%,100%{transform:rotate(45deg) scale(.92);opacity:.78}52%{transform:rotate(45deg) scale(1.16);box-shadow:0 0 6px white,0 0 17px 5px #339aff}}
 @keyframes glint{0%{transform:translateX(-10%);opacity:0}22%,48%{opacity:.94}74%,100%{transform:translateX(245%);opacity:0}}
 @keyframes swell{0%,100%{opacity:.5;transform:scaleY(.55)}45%{opacity:.9;transform:scaleY(1.55)}}
@@ -511,9 +506,54 @@ body{font-family:"Segoe UI",AtlasText,"PingFang SC","Microsoft YaHei",sans-serif
 @keyframes floatLight{0%{transform:translate(0,34px) scale(.4);opacity:0}28%{opacity:.42}45%{transform:translate(-13px,0) scale(.8);opacity:.14}60%{opacity:.85}100%{transform:translate(10px,-64px) scale(.25);opacity:0}}
 @media(max-width:970px){
  .menu .option{gap:8px;padding-inline:10px}
- .medal{width:30px;height:30px}
  .byCity .menu .option b{font-size:15px}
  .starlight i{width:65vw;left:-34vw}
 }
 
+.contact{gap:clamp(12px,1.5vw,30px)}
+#music,#goHome,#sound{transform:none;border:0;background:none;letter-spacing:.05em;gap:6px;padding:9px 0;min-height:40px}
+#music .icon,#goHome .icon{color:#adf7ff}
+#music.muted .icon{color:#a5b9cc;opacity:.66}
+#jukebox{width:min(94vw,500px);background:linear-gradient(135deg,#123864,#05152b 80%)}
+.player{padding:4px clamp(12px,4vw,28px) 20px}
+@media(max-height:565px){
+ #jukebox .dialogbar{padding:4px 14px}
+ #jukebox .playRow{margin:4px 0}
+ #jukebox #tracks button{padding-block:4px}
+ #jukebox .player{padding-bottom:6px}
+}
+.playRow{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;color:#c8e3ff;margin:14px 0 10px}
+.playRow small{font-size:12px;letter-spacing:.16em}
+#musicToggle{padding:5px 14px;border:1px solid var(--line)}
+#musicToggle[aria-checked=true]{color:var(--aqua);border-color:#6affef80;background:#16748547}
+#tracks{display:grid;gap:4px}
+#tracks button{display:grid;grid-template-columns:42px 1fr;align-items:center;text-align:left;padding:9px 12px;background:#1244724d;border-block:1px solid #73caff28}
+#tracks button:hover{background:#16569299}
+#tracks button[aria-pressed=true]{background:linear-gradient(95deg,#2479c7,#123582af,transparent);border-color:#7fd6ffaa;box-shadow:inset 3px 0 #a7fffa}
+#tracks i{grid-row:1/3;color:#b5e8ff;font:italic 18px Georgia,serif}
+#tracks strong{font:500 clamp(15px,3.9vw,18px)/1.6 var(--display)}
+#tracks small{color:#c4e2ff}
+#playTime{font-variant-numeric:tabular-nums;white-space:nowrap}
+#progress{width:100%;margin:0;cursor:pointer;accent-color:var(--aqua)}
+@media(min-width:741px) and (max-width:1320px){
+ .inscription:before,.inscription:after{display:none}
+ .inscription{left:45%}
+ .contact{font-size:14px;gap:12px}
+}
+@media(min-width:741px) and (max-width:1000px){
+ .contact span{display:none}
+ .contact button#contact{padding:7px 10px}
+ .inscription{left:50%}
+}
+@media(max-width:740px){
+ .contact{gap:6px}
+ #goHome,#sound,#music,#contact{min-width:34px;padding:6px;justify-content:center}
+ #goHome .icon,#music .icon,#contact .icon{width:19px;height:19px}
+ #sound i{gap:2px}
+}
+@media(max-width:380px){
+ .contact{gap:0}
+ .brand{font-size:13px;letter-spacing:1px}
+ #tracks button{grid-template-columns:32px 1fr;padding:8px}
+}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}

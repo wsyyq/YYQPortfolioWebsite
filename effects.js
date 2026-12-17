@@ -147,3 +147,70 @@ sky.setAttribute('aria-hidden','true')
 sky.innerHTML='<i></i><i></i>'+Array.from({length:28},(_,n)=>
  `<b style="left:${(n*61+7)%100}%;top:${(n*n*9+11*n+13)%99}%;animation-delay:-${(n*.78).toFixed(2)}s;animation-duration:${6+n%7}s"></b>`).join('')
 document.querySelector('.scene').append(sky)
+
+// Keep a single stream alive across route changes. Sound effects are independent.
+;(()=>{
+ const el=id=>document.getElementById(id)
+ const audio=el('bgm'),toggle=el('musicToggle'),panel=el('jukebox')
+ const status=el('playState'),progress=el('progress')
+ let on=localGet('music')!=='off'
+ const tracks=[...el('tracks').querySelectorAll('[data-file]')]
+ let current=tracks[0]
+ audio.src=current.dataset.file
+ audio.volume=.32
+ const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
+ function times(){
+   const ready=Number.isFinite(audio.duration)
+   progress.disabled=!ready
+   if(ready)progress.max=audio.duration
+   progress.value=audio.currentTime
+   el('playTime').textContent=clock(audio.currentTime)+(ready?' / '+clock(audio.duration):'')
+ }
+ function update(message){
+   toggle.setAttribute('aria-checked',on)
+   toggle.textContent=on?'音乐 · 开':'音乐 · 关'
+   el('music').classList.toggle('muted',!on)
+   status.textContent=on?message:'已关闭'
+ }
+ async function start(){
+   if(!on||!audio.paused)return
+   update('正在载入…')
+   try{await audio.play()}
+   catch(e){
+     if(e.name==='AbortError')return
+     update(e.name==='NotAllowedError'?'点击曲目开始播放':'无法播放，请重试或换用支持 OGG 的浏览器')
+   }
+ }
+ function set(value){
+   on=value
+   localSet('music',on?'on':'off')
+   if(on)start()
+   else{audio.pause();update('')}
+ }
+ audio.onplaying=()=>update('正在播放 · 单曲循环')
+ audio.onerror=()=>update('音频不可用，请点击曲目重试')
+ audio.onloadedmetadata=times
+ audio.ontimeupdate=()=>{if(panel.open)times()}
+ progress.oninput=()=>{audio.currentTime=Number(progress.value)}
+ toggle.onclick=()=>set(!on)
+ for(const track of tracks)track.onclick=()=>{
+   if(current!==track||audio.error){
+     current.setAttribute('aria-pressed','false')
+     current=track
+     current.setAttribute('aria-pressed','true')
+     audio.src=current.dataset.file
+     audio.load()
+     times()
+   }else if(!audio.paused)audio.currentTime=0
+   set(true)
+ }
+ el('music').onclick=()=>{times();panel.showModal();start()}
+ function unlockMusic(e){
+   if(e.type==='keydown'&&(e.repeat||e.ctrlKey||e.metaKey||e.altKey))return
+   if(panel.open||!on||audio.error)return
+   start()
+ }
+ for(const event of ['click','keydown'])document.addEventListener(event,unlockMusic,true)
+ update('待播放')
+ start()
+})()
