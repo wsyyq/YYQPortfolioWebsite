@@ -78,11 +78,52 @@ document.addEventListener('click',e=>{
  cue(ctrl.matches('[data-close],.return,.crumb a,.brand,.cityBack')?'back':ctrl.matches('#copy,[data-mark]')?'confirm':'open')
 },true)
 
-// Crossfade only the changing content. Persistent navigation keeps keyboard focus.
 const noMotion=matchMedia('(prefers-reduced-motion: reduce)')
+// One live panel: change its contents and height only at zero opacity.
+const panelFades=new WeakMap()
+function showPanel(el,markup,instant=false){
+ const current=panelFades.get(el)
+ if(instant||noMotion.matches||!el.animate||!el.firstElementChild||!el.getClientRects().length){
+   current?.animation.cancel()
+   panelFades.delete(el)
+   el.inert=false
+   el.innerHTML=markup
+   return
+ }
+ if(current?.leaving){
+   current.next=markup
+   return
+ }
+ // A new selection during fade-in starts at the opacity already on screen.
+ const opacity=current?Number(getComputedStyle(el).opacity):1
+ current?.animation.cancel()
+ const out=el.animate([{opacity},{opacity:0}],{
+   duration:160*opacity,easing:'ease-in-out',fill:'both'
+ })
+ const state={animation:out,leaving:true,next:markup}
+ panelFades.set(el,state)
+ el.inert=true
+ out.onfinish=()=>{
+   if(!el.isConnected||panelFades.get(el)!==state)return
+   el.innerHTML=state.next
+   el.inert=false
+   state.leaving=false
+   state.animation=el.animate([{opacity:0},{opacity:1}],{
+     duration:220,easing:'ease-out',fill:'backwards'
+   })
+   out.cancel()
+   state.animation.onfinish=()=>{
+     if(panelFades.get(el)===state)panelFades.delete(el)
+   }
+ }
+}
+
+// Whole-page navigation retains its own directional transition.
 function morph(el,markup,reverse=false){
  if(noMotion.matches||!el.firstElementChild||!el.animate){el.innerHTML=markup;return}
  const old=el.cloneNode(true)
+ const panel=el.querySelector('#spotlight,#preview')
+ if(panel&&panelFades.has(panel))old.querySelector('#'+panel.id).style.opacity=getComputedStyle(panel).opacity
  old.removeAttribute('id')
  old.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'))
  old.inert=true

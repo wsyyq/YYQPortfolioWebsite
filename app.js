@@ -137,10 +137,10 @@ function dossier(i){
 function mapPick(i){
  if(city){
    highlight()
-   morph($('#spotlight'),cityPreview(i))
+   showPanel($('#spotlight'),cityPreview(i))
  }else{
    highlight(i)
-   morph($('#spotlight'),dossier(i))
+   showPanel($('#spotlight'),dossier(i))
    $('#hint').textContent=sections[i].brief
  }
 }
@@ -202,7 +202,7 @@ function pick(i,focus=false){
  if(group===-1)mapPick(i)
  else{
    const s=sections[group]
-   morph($('#preview'),preview(s.items[i]))
+   showPanel($('#preview'),preview(s.items[i]))
    $('#hint').textContent=s.items.length+' '+labels[group]+'　/　'+s.en
  }
  if(city&&current&&!focus&&current.parentElement.scrollHeight>current.parentElement.clientHeight)current.scrollIntoView({block:'nearest'})
@@ -255,7 +255,7 @@ function search(){
  })
  if(!q){pick(selected);return}
  main.querySelector('.library .selected')?.classList.remove('selected')
- $('#preview').innerHTML='<div class="summary"><h2>搜索结果</h2>'+(results.length?results.map(({i,matches})=>`<a class="result" href="${url(4,i)}"><b>${games[i].meta} · ${games[i].title}</b><p>${matches.join('　/　')}</p></a>`).join(''):'<p>没有找到相关游戏，试试更短的关键词。</p>')+'</div>'
+ showPanel($('#preview'),'<div class="summary"><h2>搜索结果</h2>'+(results.length?results.map(({i,matches})=>`<a class="result" href="${url(4,i)}"><b>${games[i].meta} · ${games[i].title}</b><p>${matches.join('　/　')}</p></a>`).join(''):'<p>没有找到相关游戏，试试更短的关键词。</p>')+'</div>',true)
 }
 function step(delta){
  if(city){location.hash=cityAddress((cityMemory[city.id]+delta+city.items.length)%city.items.length);return}
