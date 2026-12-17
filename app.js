@@ -1,5 +1,6 @@
 const $ = s=>document.querySelector(s)
 const icons={
+ school:'M2 9 12 4 22 9 12 14 2 9ZM6 11V17Q12 21 18 17V11M22 9V16',
  cube:'M3 7 12 2 21 7 12 12 3 7V17L12 22 21 17V7 M12 12V22 M8 4.5 16.5 9.5',
  bag:'M3 7H21V21H3Z M8 7V4H16V7 M3 11L12 14 21 11M12 13V16',
  book:'M12 6Q6 2 2 4V19Q6 17 12 21Q18 17 22 19V4Q18 2 12 6V21',
@@ -13,12 +14,12 @@ const icon=k=>`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d=
 const main=$('#main'), viewer=$('#viewer'),mail=$('#mail')
 const num=n=>String(n).padStart(2,'0')
 const total=games.reduce((n,g)=>n+g.entries.length,0)
-const labels=['段教育经历','段实习经历','个开发项目','项专业技能','个游戏品类']
+const labels=['段教育经历','段实习经历','个开发项目','项专业技能','个游戏品类','段其他经历']
 const url=(s,j)=>'#'+sections[s].id+(j===undefined?'':'/'+(j+1))
-const titles=['学习经历','参与内容','设计与实现','能力说明','游戏清单']
+const titles=['学习经历','参与内容','设计与实现','能力说明','游戏清单','教学经历']
 const tags=item=>`<div class="tags">${item.tags.map(t=>`<span>${t}</span>`).join('')}</div>`
 let group=-1, selected=0, depth=0
-const memory=[0,0,0,0,0]
+const memory=sections.map(()=>0)
 let rootIndex=0
 $('#contact').insertAdjacentHTML('afterbegin',icon('mail'))
 // WGS84, Web Mercator: zoom 7, columns 101..110 and rows 51..56.
@@ -26,14 +27,53 @@ const places=[
  {id:'shanghai',name:'上海',en:'Shanghai',lon:121.474,lat:31.230,items:[[0,1],...works.map((w,i)=>[2,i])]},
  {id:'hangzhou',name:'杭州',en:'Hangzhou',lon:120.155,lat:30.274,items:[[1,1],[1,2]]},
  {id:'guangzhou',name:'广州',en:'Guangzhou',lon:113.264,lat:23.129,items:[[0,0]]},
- {id:'shenzhen',name:'深圳',en:'Shenzhen',lon:114.058,lat:22.543,items:[[1,0]]}
+ {id:'shenzhen',name:'深圳',en:'Shenzhen',lon:114.058,lat:22.543,items:[[1,0]]},
+ {id:'zhuhai',name:'珠海',en:'Zhuhai',lon:113.577,lat:22.271,items:[[5,0]]}
 ]
 const cityMemory={}
 let city
+function project(c){
+ return [((c.lon+180)/360*128-101)*10,((1-Math.asinh(Math.tan(c.lat*Math.PI/180))/Math.PI)/2*128-51)*100/6]
+}
 function cityPin(c){
- const x=((c.lon+180)/360*128-101)*10
- const y=((1-Math.asinh(Math.tan(c.lat*Math.PI/180))/Math.PI)/2*128-51)*100/6
+ const [x,y]=project(c)
  return `<a data-city="${c.id}" href="#city/${c.id}" class="pin ${c.id}" style="left:${x}%;top:${y}%" aria-label="${c.name}相关经历"><i></i><span>${c.name}<small>${c.en.toUpperCase()}</small></span></a>`
+}
+// Keep a single map mounted. Interpolate marker coordinates and relief with the same curve.
+function aim(){
+ const layer=main.querySelector('.coast')
+ const level=city?2.65:1
+ const [cx,cy]=city?project(city):[50,50]
+ const dx=50-cx*level,dy=50-cy*level
+ layer.style.setProperty('--camera',`translate(${dx}%,${dy}%) scale(${level})`)
+ layer.classList.toggle('focused',!!city)
+ layer.querySelectorAll('.pin').forEach((pin,i)=>{
+   const place=places[i],[x,y]=project(place)
+   const off=!!city&&Math.abs(place.lat-city.lat)>3
+   pin.style.left=(dx+x*level)+'%'
+   pin.style.top=(dy+y*level)+'%'
+   pin.classList.toggle('away',off)
+   pin.inert=off
+ })
+}
+function drawMapPage(){
+ const pane=main.querySelector('.home')
+ if(!pane){
+   morph(main,city?cityPage():home())
+ }else{
+   if(pane.querySelector('.pin:focus'))document.activeElement.blur()
+   const template=document.createElement('template')
+   template.innerHTML=city?cityPage():home()
+   const next=template.content.querySelector('.identity')
+   const prev=pane.querySelector('.identity')
+   pane.classList.toggle('byCity',!!city)
+   prev.replaceWith(next)
+   next.classList.add('arrive')
+ }
+ aim()
+}
+function neighbors(){
+ return places.filter(c=>c!==city&&Math.abs(c.lat-city.lat)<3)
 }
 function chart(){
  return `<nav class="chart" aria-label="东南沿海城市地图">
@@ -43,7 +83,7 @@ function chart(){
  <path d="M0 -34 9 8 0 3-9 8Z" fill="#062645"/><path d="M0 -34V3L-9 8Z" fill="currentColor"/>
  <path d="M0 32 4 11 0 8-4 11Z"/><path d="M-4 -46V-58L4 -46V-58" stroke-width="2"/>
  </svg>
- <div class="coast">
+ <div class="coast"><div class="relief"></div>
  <svg class="path" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
  ${places.map(cityPin).join('')}
  </div>
@@ -74,6 +114,7 @@ function cityPage(){
  return `<section class="home byCity"><div class="identity">
  <a class="cityBack" href="#home">${icon('back')} 返回主菜单</a>
  <h1>${city.name}</h1><p>${city.en.toUpperCase()} <em></em> ${city.items.length} 项经历</p>
+ <nav class="near" aria-label="附近城市"><span>附近城市</span>${neighbors().map(c=>`<a href="#city/${c.id}">${c.name}${icon('go')}</a>`).join('')}</nav>
  <nav class="menu cityMenu" aria-label="${city.name}相关经历">${city.items.map(([g,j],i)=>`<a class="option" data-index="${i}" href="${cityAddress(i)}">${icon(sections[g].icon)}<b>${sections[g].items[j].title}</b><small>${sections[g].title.slice(0,2)}</small>${icon('go')}</a>`).join('')}</nav></div>
  ${chart()}<aside class="spotlight" id="spotlight"></aside></section>`
 }
@@ -87,9 +128,9 @@ function cityPreview(i){
 function dossier(i){
  const s=sections[i]
  const top=[
-   ['学习经历','两所院校'],['实习履历','三段经历'],['精选作品','共 '+works.length+' 项'],['能力概览','四个方向'],['游玩记录',total+' 条记录']
+   ['学习经历','两所院校'],['实习履历','三段经历'],['精选作品','共 '+works.length+' 项'],['能力概览','四个方向'],['游玩记录',total+' 条记录'],['教学经历','珠海']
  ][i]
- const rows=[education.map((x,j)=>[x.title,x.meta,x.tags[j]]),jobs.map(x=>[x.title,x.meta,x.tags[0]]),works.slice(0,3).map(x=>[x.title,x.en,x.tags[0]]),skills.map(x=>[x.title,x.role,'']),[['端游','JRPG / ARPG / CRPG / 射击 / SOC / 其他','6 类'],['手游','二次元 RPG / 数值卡牌 / SLG','3 类']]][i]
+ const rows=[education.map((x,j)=>[x.title,x.meta,x.tags[j]]),jobs.map(x=>[x.title,x.meta,x.tags[0]]),works.slice(0,3).map(x=>[x.title,x.en,x.tags[0]]),skills.map(x=>[x.title,x.role,'']),['端游','手游'].map(platform=>{const group=games.filter(x=>x.meta===platform);return [platform,platform==='端游'?'角色扮演、射击、策略、AVG 等':'二次元 RPG / 数值卡牌 / SLG',group.length+' 类']}),teaching.map(t=>[t.title,t.meta,t.role])][i]
  return `<div class="briefTop"><span>${icon(s.icon)}${top[0]}</span><small>${top[1]}</small></div>
  <div class="summaryRows rows${rows.length}">${rows.map(([title,t,tag],j)=>`<a href="${i===4?(j?'#games/mobile':'#games/pc'):url(i,j)}"><b>${title}</b><small>${t}</small>${tag?'<em>'+tag+'</em>':''}${icon('go')}</a>`).join('')}</div>`
 }
@@ -110,7 +151,7 @@ function home(){
  return `<section class="home"><div class="identity">
  <div class="kicker"><i></i> GAME DESIGNER</div>
  <h1>杨远秋</h1><p>游戏策划 <em></em> 战斗 · 关卡 · 系统</p>
- <div class="origin"><span>居住地</span>山西省汾阳市<i></i><span>祖籍</span>重庆市綦江</div>
+ <div class="origin"><span>居住地</span>山西省汾阳市<i></i><span>祖籍</span>重庆市綦江市</div>
  <nav class="menu" aria-label="主菜单">${sections.map((s,i)=>`<a class="option" data-index="${i}" href="${url(i)}">${icon(s.icon)}<b>${s.title}</b><small>${s.en.toUpperCase()}</small>${icon('go')}</a>`).join('')}</nav>
  </div>
  ${chart()}<aside class="spotlight" id="spotlight"></aside></section>`
@@ -120,7 +161,7 @@ function navigation(s,item){
  return `<div class="crumb"><a class="return" href="${item?url(group):'#home'}" aria-label="返回上一级">${icon('back')}</a><a href="#home">主菜单</a>${icon('go')}<a href="${url(group)}">${s.title}</a>${item?icon('go')+'<strong>'+item.title+'</strong>':''}</div>`
 }
 function areaLinks(){
- if(group>2)return ''
+ if(group===3||group===4)return ''
  const links=places.filter(c=>c.items.some(([g])=>g===group)).map(c=>`<a href="#city/${c.id}">${icon('diamond')}${c.name}</a>`).join('')
  return `<div class="areaLinks">${links}</div><div class="mini">${chart()}</div>`
 }
@@ -142,9 +183,10 @@ function preview(item){
  <div class="actions"><a class="action" href="${url(group,selected)}">${group===4?'查看清单':'查看详情'}${icon('go')}</a></div></div>`
 }
 function detail(s,item){
+ const canStep=(city?city.items:s.items).length>1
  const list=item.entries?`<div class="gamelist">${item.entries.map(x=>`<div>${icon('diamond')}${x}</div>`).join('')}</div>`:`<dl>${item.list.map(([t,p])=>`<div><dt>${t}</dt><dd>${p}</dd></div>`).join('')}</dl>`
  const related=item.related?`<h3>相关作品</h3><div class="related">${item.related.map(i=>`<a href="${url(2,i)}">${works[i].title}${icon('go')}</a>`).join('')}</div>`:''
- return `${navigation(s,item)}<article class="detail"><div class="turn"><button data-step="-1">上一项</button><small>${num(city?cityMemory[city.id]+1:selected+1)} / ${num(city?city.items.length:s.items.length)}</small><button data-step="1">下一项</button></div><div class="eyeline">${item.meta} <i></i> ${item.role}</div><h1>${item.title}</h1><div class="english">${item.company||item.en}</div>
+ return `${navigation(s,item)}<article class="detail">${canStep?`<div class="turn"><button data-step="-1">上一项</button><small>${num(city?cityMemory[city.id]+1:selected+1)} / ${num(city?city.items.length:s.items.length)}</small><button data-step="1">下一项</button></div>`:''}<div class="eyeline">${item.meta} <i></i> ${item.role}</div><h1>${item.title}</h1><div class="english">${item.company||item.en}</div>
  ${item.entries?'':`<p>${item.brief}</p>`}${tags(item)}
  <div class="detailsBody ${item.page?'withArt':''}">${item.page?`<div class="media">${art(item)}<div class="actions"><button class="action" data-view="${item.page}">查看作品原页 ${icon('expand')}</button></div></div>`:''}
  <div>${levels(item)}<h3>${titles[group]}</h3>${list}${related}</div></div>
@@ -183,12 +225,13 @@ function route(){
  document.body.classList.toggle('mapOpen',group===-1)
  document.title=(item?.title||city?.name||s?.title||'游戏策划作品集')+' ｜ 杨远秋 Zachary'
  main.classList.remove('filtering')
- morph(main,item?detail(s,item):s?category(s):city?cityPage():home(),depth<priorDepth)
+ if(!s)drawMapPage()
+ else morph(main,item?detail(s,item):category(s),depth<priorDepth)
 
- if(s&&!item&&group<3)highlight(group)
+ if(s&&!item&&main.querySelector('.mini'))highlight(group)
  if(!item)pick(selected)
  else $('#hint').textContent=s.title+'　/　'+item.title
- $('#keys').innerHTML=(item?'<kbd>←</kbd><kbd>→</kbd> 切换':'<kbd>↑</kbd><kbd>↓</kbd> 选择　<kbd>Enter</kbd> 确认')+(s||city?'　<kbd>Esc</kbd> 返回':'')
+ $('#keys').innerHTML=(item?'<kbd>←</kbd><kbd>→</kbd> 切换':'<kbd>↑</kbd><kbd>↓</kbd> 选择　<kbd>Enter</kbd> 确认')+(city&&!s?'　<kbd>←</kbd><kbd>→</kbd> 邻城':'')+(s||city?'　<kbd>Esc</kbd> 返回':'')
  if($('#find')){
    $('#find').oninput=search
    if(number==='mobile'||number==='pc'){
@@ -262,6 +305,13 @@ window.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&depth){cue('back');location.hash=depth===2?(city?'#city/'+city.id:url(group)):'#home';return}
  if(depth===2){
    if(['ArrowLeft','ArrowRight'].includes(e.key)){cue('move');step(e.key==='ArrowLeft'?-1:1)}
+   return
+ }
+ if(city&&['ArrowLeft','ArrowRight'].includes(e.key)){
+   const region=places.filter(c=>c===city||neighbors().includes(c))
+   const i=(region.indexOf(city)+(e.key==='ArrowRight'?1:-1)+region.length)%region.length
+   cue('move')
+   location.hash='#city/'+region[i].id
    return
  }
  if(e.key==='Enter'&&!e.target.closest('a,button')){

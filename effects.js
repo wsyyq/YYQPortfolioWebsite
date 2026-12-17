@@ -98,3 +98,17 @@ function morph(el,markup,reverse=false){
  el.getAnimations().forEach(a=>a.cancel())
  el.animate([{opacity:0,transform:'translateX('+(dx*24)+'px)'},{opacity:1,transform:'none'}],{duration:370,easing:'cubic-bezier(.18,.7,.19,1)',fill:'backwards'})
 }
+// Never paint a partially transferred WebP. The initial map lives inside the document.
+async function loadRelief(){
+ const hd=new Image()
+ hd.decoding='async'
+ hd.src='art/coast-hd.webp'
+ try{
+   await hd.decode()
+   document.documentElement.style.setProperty('--hd-map','url("'+hd.src+'")')
+   document.documentElement.classList.add('hd')
+ }catch{
+   window.addEventListener('online',loadRelief,{once:true})
+ }
+}
+loadRelief()

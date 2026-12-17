@@ -593,6 +593,10 @@
 *.[wW][oO][fF][fF] filter=lfs diff=lfs merge=binary -text
 # woff2
 *.[wW][oO][fF][fF]2 filter=lfs diff=lfs merge=binary -text
+# Keep the small web subsets directly available to the static Pages build.
+fonts/title.woff2 -filter -diff -merge -text
+fonts/reading.woff2 -filter -diff -merge -text
+fonts/promise.woff2 -filter -diff -merge -text
 
 # 翻译，translate
 # po
