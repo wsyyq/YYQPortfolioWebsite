@@ -224,6 +224,13 @@ async function check() {
     await p.waitForTimeout(1050)
     await p.locator('.relief.refracting canvas').waitFor()
     const landFrame=()=>p.locator('.relief canvas').evaluate(c=>c.toDataURL().slice(-2500))
+    const positions=selector=>p.locator(selector).evaluateAll(nodes=>nodes.map(node=>{
+      const r=node.getBoundingClientRect()
+      return [r.x,r.y]
+    }))
+    const pins='.pin,.pin span'
+    const anchors=await positions(pins)
+    assert.equal(anchors.length,10)
     const first=await landFrame()
     await p.waitForTimeout(180)
     assert.notEqual(await landFrame(),first,'Dot field must move')
@@ -240,13 +247,20 @@ async function check() {
     // Hover leaves a narrow wake, with no expanding wave in front of it.
     assert.equal(await p.evaluate(()=>document.querySelector('#ripples').getContext('2d')
       .getImageData(710,340,130,120).data.some(v=>v!==0)),false)
-    await p.waitForTimeout(940)
+    await p.waitForTimeout(720)
     assert.equal(await hasWaves(),false)
     await p.mouse.click(640,400)
     await p.waitForFunction(()=>{
       const ctx=document.querySelector('#ripples').getContext('2d')
       return ctx.getImageData(3,3,60,60).data.some(v=>v!==0)
     })
+    const shifted=await positions(pins)
+    for(let i=0;i<anchors.length;i+=2){
+      const delta=j=>shifted[j].map((v,k)=>v-anchors[j][k])
+      const [x,y]=delta(i),[a,b]=delta(i+1)
+      assert.ok(Math.hypot(x,y)>.005,'Pin did not follow the water')
+      assert.ok(Math.hypot(x-a,y-b)<.1,'Caption separated from pin')
+    }
     await p.waitForTimeout(950)
     assert.equal(await hasWaves(),false)
     // The painted background bends while the same link remains clickable.
@@ -254,11 +268,27 @@ async function check() {
     const before=await firstRow.boundingBox()
     await firstRow.hover({position:{x:82,y:22}})
     await p.waitForFunction(()=>document.querySelector('.menu .immersed')&&
-      Number(document.querySelector('#meniscus feDisplacementMap').getAttribute('scale'))>8)
+      Number(document.querySelector('#meniscus feDisplacementMap').getAttribute('scale'))>6)
     assert.ok((await firstRow.evaluate(el=>getComputedStyle(el,'::before').filter)).includes('meniscus'))
     assert.deepEqual(await firstRow.boundingBox(),before)
     await p.mouse.move(3,3)
     await p.locator('.immersed').waitFor({state:'detached'})
+    await p.evaluate(()=>location.hash='#projects/1')
+    await p.waitForSelector('.detail .media')
+    await p.waitForTimeout(1050)
+    const blocks='.detail h1,.detail>p,.detail .media,.detail dl>div:first-child'
+    const previous=await positions(blocks)
+    assert.equal(previous.length,4)
+    await p.locator('.detail>p').dispatchEvent('click',{detail:1,button:0,clientX:255,clientY:310})
+    await p.waitForTimeout(385)
+    const current=await positions(blocks)
+    assert.ok(current.every(([x,y],i)=>Math.hypot(x-previous[i][0],y-previous[i][1])>.005))
+    assert.ok(await p.locator(blocks).evaluateAll(nodes=>nodes.every(n=>{
+      const [x,y=0]=n.style.translate.split(' ').map(parseFloat)
+      return Math.hypot(x,y)<=2.51
+    })))
+    await p.emulateMedia({reducedMotion:'reduce'})
+    await p.waitForFunction(()=>!document.querySelector('.detail h1').style.translate)
     await p.close()
 
     // Real touch input. Native page panning must survive pointer cancellation.

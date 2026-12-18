@@ -116,6 +116,7 @@ function highlight(i){
  const active=places.filter(c=>c.items.some(([g])=>g===section))
  path.innerHTML=''
  if(active.length===2){
+   path.dataset.ends=active.map(c=>places.indexOf(c)).join(',')
    const [[x,y],[x2,y2]]=active.map(project)
    const d='M'+x+' '+y+' Q'+((x+x2)/2-13)+' '+((y+y2)/2-4)+' '+x2+' '+y2
    path.innerHTML='<path d="'+d+'"/><path d="'+d+'"/>'

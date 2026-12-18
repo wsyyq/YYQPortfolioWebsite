@@ -22,9 +22,10 @@ function renderAtlas(cities){
      if(pixels[4*(y*cols+x)+3]<64)continue
      dots+=`M${x*step+5} ${y*step+5}h6v6h-6Z`
      const u=(x+.5)/cols,v=(y+.5)/rows
-     // Reduce refraction near city centres so the pins never drift off the coast.
-     const distance=Math.min(...cities.map(([cx,cy])=>Math.hypot((u-cx/100)*cols,(v-cy/100)*rows)))
-     cells.push([u,v,Math.min(1,Math.max(0,(distance-1)/4))])
+     // A marker and its nearest land cells share one water displacement.
+     const distances=cities.map(([cx,cy])=>Math.hypot((u-cx/100)*cols,(v-cy/100)*rows))
+     const distance=Math.min(...distances)
+     cells.push([u,v,Math.min(1,Math.max(0,(distance-1)/4)),distances.indexOf(distance)])
    }
  }
  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1200">

@@ -614,3 +614,5 @@ dialog #ripples{width:100vw;height:100dvh}
  }
  :is(#shell,dialog) :is(button,a,summary):focus-visible{outline:2px solid var(--aqua);outline-offset:3px}
 }
+
+.detail h1,.summary h2{text-wrap:balance}
