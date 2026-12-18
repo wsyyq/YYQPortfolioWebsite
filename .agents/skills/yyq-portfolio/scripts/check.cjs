@@ -23,9 +23,15 @@ async function check() {
     await p.goto(pathToFileURL(path.resolve(target)).href)
     const main = p.locator('#main')
     const menu = main.locator('.menu .option')
-    await main.locator('.origin').waitFor()
+    await main.locator('.home:not(.byCity)').waitFor()
     assert.equal(await menu.locator('svg.icon:first-child').count(),6)
-    assert.equal(await p.getAttribute('[data-pair="2"]','aria-pressed'),'true')
+    assert.equal(await p.locator('#marks, button#symbol, .spotlight, .origin, .menu small').count(),0)
+    assert.doesNotMatch(await p.locator('body').innerText(),/战斗 · 关卡 · 系统|居住地|祖籍|腾讯|网易|炎魂/)
+    await p.click('#switchPage')
+    await p.waitForSelector('.building')
+    assert.equal(await main.innerText(),'网页施工中')
+    await p.click('#switchPage')
+    await menu.first().waitFor()
     assert.equal(await main.locator('.org img').count(),6)
     assert.ok(await main.locator('.org').evaluateAll(list=>list.every(el=>el.offsetWidth>0)))
     await p.click('#music')
@@ -54,26 +60,40 @@ async function check() {
       const hash = await menu.nth(index).getAttribute('href')
       await menu.nth(index).click()
       await p.waitForURL(url => url.hash === hash)
-      await main.locator('.origin').waitFor({state:'detached'})
+      await main.locator('.home:not(.byCity)').waitFor({state:'detached'})
       await p.keyboard.press('Escape')
-      await main.locator('.origin').waitFor()
+      await main.locator('.home:not(.byCity)').waitFor()
       assert.equal(await p.evaluate(()=>scrollY),y)
       assert.equal(await main.locator('.menu .selected').getAttribute('data-index'),String(index))
     }
     await p.setViewportSize({width:1440,height:900})
-    for (const i of [1,2,0]) {
-      await p.click('#symbol')
-      await p.click('[data-pair="'+i+'"]')
-      await p.reload()
-      assert.equal(await p.getAttribute('[data-pair="'+i+'"]','aria-pressed'),'true')
-    }
+    assert.deepEqual(await main.locator('.longName:visible').allTextContents(),[
+      '游戏设计专业学生','游戏策划实习生','战斗策划实习生','历史学本科生','游戏策划培训生','历史专业实习教师'
+    ])
+    // Read back the actual rendered SVG. Each projected city cell must have a dot.
+    const coverage=await p.evaluate(async()=>{
+      const img=new Image()
+      img.src=getComputedStyle(document.querySelector('.relief'),'::before').backgroundImage.slice(5,-2)
+      await img.decode()
+      const canvas=document.createElement('canvas')
+      canvas.width=2000
+      canvas.height=1200
+      const ctx=canvas.getContext('2d',{willReadFrequently:true})
+      ctx.drawImage(img,0,0,2000,1200)
+      return places.map(c=>{
+        const [x,y]=project(c)
+        const dx=Math.floor(x*20/16)*16,dy=Math.floor(y*12/16)*16
+        return [c.id,ctx.getImageData(dx+8,dy+8,1,1).data[3],ctx.getImageData(dx,dy,1,1).data[3]]
+      })
+    })
+    for(const [id,dot,gap] of coverage)assert.ok(dot===255&&gap===0,id+' outside dot grid')
     await main.locator('[data-employer="1"]').click()
     await main.locator('.cityMenu .selected[data-index="1"]').waitFor()
     await main.locator('[data-employer="0"]').click()
     await main.locator('.cityMenu .selected[data-index="0"]').waitFor()
     assert.equal(await main.locator('.cityMenu').evaluate(m=>getComputedStyle(m).overflow),'visible')
     await p.click('#goHome')
-    await main.locator('.origin').waitFor()
+    await main.locator('.home:not(.byCity)').waitFor()
     await p.mouse.move(0,0)
     await p.keyboard.press('Home')
     await main.locator('.menu [data-index="0"]').hover()
@@ -113,7 +133,7 @@ async function check() {
     for (const id of [...ids,ids[0]]) {
       if (new URL(p.url()).hash !== '#city/'+id)
         await main.locator('.near [href="#city/'+id+'"]').click()
-      await main.locator('.pin.hot.'+id).waitFor()
+      await main.locator('.byCity .pin.hot.'+id).waitFor()
       const tags = await main.locator('.near a').evaluateAll(as=>as.map(a=>a.hash.split('/')[1]))
       assert.deepEqual(tags,ids.filter(x=>x!==id))
       assert.equal(await main.locator('.near span').innerText(),'其他城市')
@@ -125,11 +145,39 @@ async function check() {
     await main.locator('.cityMenu').waitFor({state:'detached'})
     assert.equal(new URL(p.url()).hash,'#projects')
     await p.keyboard.press('Escape')
-    await main.locator('.origin').waitFor()
-    for (const width of [320,390,810,1366]) {
+    await main.locator('.home:not(.byCity)').waitFor()
+    await p.click('a[href="#games"]')
+    await p.fill('#find','最终幻想VII')
+    await main.locator('.result').first().waitFor()
+    await p.fill('#find','zzzzzzzz')
+    await main.getByText(/没有找到相关游戏/).waitFor()
+    await p.click('#goHome')
+    await p.click('a[href="#projects"]')
+    await main.locator('.library .option').first().click()
+    await main.locator('.illustration').click()
+    await p.click('#zoom')
+    await p.locator('#pagewrap.large').waitFor()
+    await p.keyboard.press('Escape')
+    await p.click('[data-step="1"]')
+    await p.waitForURL(url=>url.hash==='#projects/2')
+    await p.click('#switchPage')
+    await p.locator('.building').waitFor()
+    await p.keyboard.press('Escape')
+    await main.locator('.detail').waitFor()
+    assert.equal(new URL(p.url()).hash,'#projects/2')
+    await p.click('#goHome')
+    await menu.first().waitFor()
+    for (const width of [320,390,740,741,810,1024,1366]) {
       await p.setViewportSize({width,height:800})
       assert.equal(await main.locator('.org:visible').count(),6)
-      assert.equal(await main.locator('.abbr:visible').count(),6)
+      assert.deepEqual(await main.locator('.abbr:visible').allTextContents(),['学生','策划','策划','学生','策划','老师'])
+      for(const pin of await main.locator('.pin').all()){
+        const hit=await pin.evaluate(el=>{
+          const r=el.getBoundingClientRect()
+          return document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('.pin')===el
+        })
+        assert.ok(hit,'Blocked city at '+width+': '+await pin.getAttribute('data-city'))
+      }
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Overflow: '+width)
     }
     assert.deepEqual(errors,[])

@@ -1,33 +1,5 @@
-const markArt=[
- ['A','北辰',`<g fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="32" cy="32" r="22" stroke-dasharray="29 5.56" transform="rotate(7 32 32)"/><path d="m12 12 40 40M12 52l40-40" stroke-width=".65"/></g><path d="M32 0 38 26 60 32 38 38 32 64 26 38 4 32 26 26Z"/><path fill="#05637b" d="M32 0V32L26 26ZM32 32H60L38 26ZM32 32V64L38 38ZM32 32H4L26 38Z"/><path d="m32 23 9 9-9 9-9-9Z" fill="#c8fff6"/>`],
- ['B','斜切 Z',`<path d="M4 17 13 9H61L49 21H18ZM3 55 45 20H59L29 44H61L49 55Z"/><path fill="#69ebff" d="M5 40 42 27 29 37Z"/>`],
- ['C','双峰',`<path d="M2 51 24 11 32 26 28 34 24 27 11 51ZM17 51 41 6 63 51H27l5-8h18L41 23 26 51Z"/><circle cx="15" cy="13" r="5" fill="#74f7ee"/>`],
- ['D','双翼 Y',`<path d="M2 8 23 16 32 30 41 16 62 8 39 35 32 60 25 35Z"/><path d="m3 23 15 6 6 12-14-8Zm58 0-15 6-6 12 14-8ZM32 6l5 8-5 10-5-10Z" fill="#6de6e9"/>`],
- ['E','轨道',`<g transform="rotate(-34 32 32)"><path d="M4 32C4 16 16 6 32 6S60 17 60 32L50 35C51 20 41 13 32 13S12 21 12 31ZM4 40 60 24V31L4 47ZM13 49 22 46Q39 55 50 39L60 36C57 59 28 66 13 49Z"/><circle cx="32" cy="32" r="6" fill="#60fff8"/></g>`],
- ['F','折纸鹤',`<path d="m1 30 15-8 8 6L14 8 36 26 63 9 47 35 26 53 18 29 15 26Z"/><path fill="#0486a1" d="m19 28 17-2-10 27zm17-2 11 9 16-26Z"/><path fill="#72f7e8" d="m32 50 15-13 14 4Z"/>`]
-]
 function localGet(k){try{return localStorage.getItem('yyq-'+k)}catch{return null}}
 function localSet(k,v){try{localStorage.setItem('yyq-'+k,v)}catch{}}
-function putMark(n){
- const mark=document.querySelector('#symbol')
- mark.innerHTML=logo(n)
- document.querySelectorAll('#variants button').forEach((btn,i)=>btn.setAttribute('aria-pressed',n===i))
-}
-function logo(n){return '<svg viewBox="0 0 64 64" fill="currentColor" aria-hidden="true">'+markArt[n][2]+'</svg>'}
-const choices=document.querySelector('#variants')
-choices.innerHTML=markArt.map(([letter,name],i)=>`<button data-mark="${i}">${logo(i)}<span>${letter} · ${name}</span></button>`).join('')
-choices.onclick=e=>{
- const btn=e.target.closest('button')
- if(!btn)return
- const n=+btn.dataset.mark
- putMark(n)
- localSet('mark',n)
- document.querySelector('#marks').close()
-}
-document.querySelector('#symbol').onclick=()=>document.querySelector('#marks').showModal()
-const storedMark=Number(localGet('mark'))
-putMark(markArt[storedMark]?storedMark:0)
-
 // Quiet, short original cues. Audio starts only on user input.
 let synth, lastTick=-1, enabled=localGet('sound')!=='off'
 const soundControl=document.querySelector('#sound')
@@ -75,7 +47,7 @@ window.addEventListener('keydown',unlock)
 document.addEventListener('click',e=>{
  const ctrl=e.target.closest('button,a')
  if(!ctrl||ctrl===soundControl)return
- cue(ctrl.matches('[data-close],.return,.crumb a,.brand,.cityBack')?'back':ctrl.matches('#copy,[data-mark]')?'confirm':'open')
+ cue(ctrl.matches('[data-close],.return,.crumb a,.brand,.cityBack')?'back':ctrl.matches('#copy')?'confirm':'open')
 },true)
 
 const noMotion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -122,7 +94,7 @@ function showPanel(el,markup,instant=false){
 function morph(el,markup,reverse=false){
  if(noMotion.matches||!el.firstElementChild||!el.animate){el.innerHTML=markup;return}
  const old=el.cloneNode(true)
- const panel=el.querySelector('#spotlight,#preview')
+ const panel=el.querySelector('#preview')
  if(panel&&panelFades.has(panel))old.querySelector('#'+panel.id).style.opacity=getComputedStyle(panel).opacity
  old.removeAttribute('id')
  old.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'))
