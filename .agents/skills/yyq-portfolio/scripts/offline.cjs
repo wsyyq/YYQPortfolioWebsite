@@ -20,14 +20,15 @@ const code = [
   read('atlas.js'), read('effects.js'),
   'const pageData='+JSON.stringify(gallery),
   read('app.js').replace(/art\/marks\/[\w-]+\.(?:png|jpg)/g,embed).replace('art/${item.page}.webp','${pageData[item.page]}')
-    .replace("'art/'+page+'.webp'",'pageData[page]')
+    .replace("'art/'+page+'.webp'",'pageData[page]'),
+  read('water.js')
 ].join('\n')
 const style = read('style.css').replace(/fonts\/[\w-]+\.woff2/g, embed)
 const licenses = ['noto','allura'].map(n=>read('fonts/'+n+'-OFL.txt')).join('\n')
 const html = read('index.html')
   .replace(/data-file="([\w-]+\.ogg)"/g,(_,file)=> 'data-file="'+embed(file)+'"')
   .replace(/<link rel="stylesheet" href="style\.css[^"]*">/,()=>'<style>'+style+'</style>\n<!--\n'+licenses+'\n-->')
-  .replace(/<script(?: defer)? src="(?:atlas|content|effects|app)\.js[^"]*"><\/script>/g,'')
+  .replace(/<script(?: defer)? src="(?:atlas|content|effects|app|water)\.js[^"]*"><\/script>/g,'')
   .replace('</body>',()=>'<script>'+code+'</script></body>')
 // Ignore base64 payloads: encoded music can itself contain "art/".
 const markup = html.replace(/data:[\w/-]+;base64,[A-Za-z0-9+/=]+/g,'data:')

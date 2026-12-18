@@ -112,14 +112,6 @@ function morph(el,markup,reverse=false){
  el.animate([{opacity:0,transform:'translateX('+(dx*24)+'px)'},{opacity:1,transform:'none'}],{duration:370,easing:'cubic-bezier(.18,.7,.19,1)',fill:'backwards'})
 }
 
-// Ornamental layers are outside the hit-test tree. No idle JS render loop.
-const sky=document.createElement('div')
-sky.className='starlight'
-sky.setAttribute('aria-hidden','true')
-sky.innerHTML='<i></i><i></i>'+Array.from({length:28},(_,n)=>
- `<b style="left:${(n*61+7)%100}%;top:${(n*n*9+11*n+13)%99}%;animation-delay:-${(n*.78).toFixed(2)}s;animation-duration:${6+n%7}s"></b>`).join('')
-document.querySelector('.scene').append(sky)
-
 // Keep a single stream alive across route changes. Sound effects are independent.
 ;(()=>{
  const el=id=>document.getElementById(id)
@@ -179,10 +171,10 @@ document.querySelector('.scene').append(sky)
  el('music').onclick=()=>{times();panel.showModal();start()}
  function unlockMusic(e){
    if(e.type==='keydown'&&(e.repeat||e.ctrlKey||e.metaKey||e.altKey))return
-   if(panel.open||!on||audio.error)return
+   if(document.body.classList.contains("waiting")||panel.open||!on||audio.error)return
    start()
  }
  for(const event of ['click','keydown'])document.addEventListener(event,unlockMusic,true)
  update('待播放')
- start()
+ document.addEventListener('enterPortfolio',start,{once:true})
 })()

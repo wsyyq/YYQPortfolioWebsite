@@ -64,7 +64,6 @@ dialog[open]{animation:appear .34s cubic-bezier(.17,.75,.2,1)}
 .mapOpen #terrain{opacity:0}
 #terrain{transition:opacity .65s,filter .65s,transform .72s}
 .scene{background:radial-gradient(ellipse at 65% 48%,#022039,#04172d 52%,#030e1e)}
-.mapOpen .scene:after{display:none}
 .chart{position:absolute;inset:0 calc(-1 * var(--edge));pointer-events:none}
 .coast{position:absolute;width:min(94vw,145vh,2130px);aspect-ratio:5/3;left:60%;top:48%;transform:translate(-50%,-50%)}
 
@@ -443,25 +442,14 @@ body{font-family:"Segoe UI",AtlasText,"PingFang SC","Microsoft YaHei",sans-serif
 .option.selected b:after{content:"";position:absolute;pointer-events:none;top:-1px;left:0;height:2px;width:29%;background:linear-gradient(90deg,transparent,#bbffff,transparent);box-shadow:0 1px 9px #149eff;animation:glint 3.6s ease-in-out infinite}
 .option.selected b{transform:none}
 .menu .option.selected .icon:first-child{animation:seal .45s ease-out}
-@keyframes signal{0%,100%{transform:rotate(45deg) scale(.92);opacity:.78}52%{transform:rotate(45deg) scale(1.16);box-shadow:0 0 6px white,0 0 17px 5px #339aff}}
+@keyframes signal{0%,100%{transform:rotate(45deg) scale(.92);opacity:.78}52%{transform:rotate(45deg) scale(1.16);box-shadow:0 0 6px white,0 0 17px 5px #36f8d8}}
 @keyframes glint{0%{transform:translateX(-10%);opacity:0}22%,48%{opacity:.94}74%,100%{transform:translateX(245%);opacity:0}}
 @keyframes swell{0%,100%{opacity:.5;transform:scaleY(.55)}45%{opacity:.9;transform:scaleY(1.55)}}
 @keyframes seal{from{transform:scale(.83);opacity:.7}62%{transform:scale(1.09)}}
-.starlight{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;background:linear-gradient(98deg,#16459559,transparent 33%)}
-.starlight:before{content:"";position:absolute;inset:0;background:linear-gradient(102deg,#2857a21f,#2566bc33 29%,#3884ff14 29.2%,transparent 45%);clip-path:polygon(0 0,34% 0,24% 100%,0 100%)}
-.starlight i{position:absolute;left:-11vw;top:-16vw;width:37vw;aspect-ratio:1;border-radius:50%;border:1px solid #5fcaff31;box-shadow:0 0 0 6px #6db8ff09,0 0 0 24px #398ff30a,inset 0 0 80px #1372ed21;animation:celestial 64s linear infinite}
-.starlight i+i{left:-6vw;top:auto;bottom:-20vw;width:32vw;animation-direction:reverse}
-.starlight i:before,.starlight i:after{content:"";position:absolute;border-radius:50%}
-.starlight i:before{inset:9%;border:1px dashed #7efaff32;outline:1px solid #5bcaff26;outline-offset:13px}
-.starlight i:after{left:50%;top:-4px;width:6px;height:6px;border:1px solid #a3ebff88;box-shadow:0 0 11px #4da8ff,inset 0 0 3px #aafaff}
-.starlight b{position:absolute;width:2px;height:2px;background:#dbffff;box-shadow:0 0 6px 2px #58c8ff;border-radius:50%;animation:floatLight 9s ease-in-out infinite;opacity:0}
-@keyframes celestial{to{transform:rotate(360deg)}}
-@keyframes floatLight{0%{transform:translate(0,34px) scale(.4);opacity:0}28%{opacity:.42}45%{transform:translate(-13px,0) scale(.8);opacity:.14}60%{opacity:.85}100%{transform:translate(10px,-64px) scale(.25);opacity:0}}
 @media(max-width:970px){
  .menu .option{gap:8px;padding-inline:10px}
  .byCity .menu .option b{font-size:15px;letter-spacing:0}
  .byCity .cityMenu .option{padding-inline:8px;gap:6px}
- .starlight i{width:65vw;left:-34vw}
 }
 
 .contact{gap:clamp(12px,1.5vw,30px)}
@@ -529,4 +517,97 @@ body{font-family:"Segoe UI",AtlasText,"PingFang SC","Microsoft YaHei",sans-serif
  .contact{gap:0}
 }
 @media(max-width:370px){#symbol{display:none}}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
+/* Entry and moving water */
+:root{--aqua:#91ffdf;--line:#93e6e639;--glass:#083441;--foam:#b2fff5}
+body{background:#03141f}
+.scene{background:radial-gradient(ellipse 85% 80% at 47% -8%,#0b565e,transparent 78%),radial-gradient(ellipse at 86% 76%,#063244,transparent 63%),#010e1d}
+.scene:before{background:linear-gradient(105deg,#02182c73,transparent 58%),radial-gradient(ellipse at 44% 50%,transparent 43%,#01091994)}
+.scene:after{background:repeating-linear-gradient(110deg,transparent 0 3%,#60ecde0c 4%,transparent 6% 10%);mask-image:linear-gradient(#000,transparent 55%);filter:blur(9px);animation:shafts 17s ease-in-out infinite alternate}
+@keyframes shafts{to{transform:scaleX(1.16) translateX(-5%);opacity:.5}}
+#currents,#ripples,#gate{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#currents{z-index:2}
+#ripples{z-index:50}
+dialog #ripples{width:100vw;height:100dvh}
+.waiting,.arriving{overflow:hidden}
+.waiting #terrain,.arriving #terrain{opacity:0}
+.waiting #shell{visibility:hidden}
+.waiting .scene,.arriving .scene{background:radial-gradient(ellipse at 52% 0%,#084751,transparent 65%),radial-gradient(ellipse at 17% 77%,#032a3a,transparent 56%),#010d19}
+#gate{z-index:20;pointer-events:auto;color:#eafffc;-webkit-text-fill-color:currentColor;touch-action:manipulation}
+#gate:disabled{cursor:progress}
+#gate:focus-visible{outline-offset:-8px}
+#gate>span{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none}
+.source{bottom:56.7%;width:min(15.3vh,29vw);filter:drop-shadow(0 0 13px #28ffdb99) drop-shadow(0 0 42px #19ffdb66)}
+.source{animation:condense 1.55s cubic-bezier(.18,.68,.21,1) both}
+@keyframes condense{0%{opacity:0;transform:translate(-50%,36%) scale(.2)}100%{opacity:1;transform:translate(-50%,0) scale(1)}}
+.source svg{display:block;width:100%;height:auto;animation:floatDrop 5.4s ease-in-out infinite}
+.spark{filter:drop-shadow(0 0 6px #fff);animation:shimmer 2.7s ease-in-out infinite alternate}
+.titleFlow{top:53%;font:clamp(34px,min(8vw,9.6vh),116px)/1.22 Promise,"Segoe Script",cursive;text-shadow:0 2px 7px #001520,0 0 26px #4ceee47a}
+.byline{top:68%;font:500 clamp(14px,min(1.38vw,2.1vh),22px)/1.6 var(--display);letter-spacing:.38em;color:#cdf8f0;text-shadow:0 2px 6px #011426}
+.byline i{display:inline-block;width:5px;height:5px;background:var(--foam);transform:rotate(45deg);box-shadow:0 0 10px #72f4ff;margin:0 1.6em .21em 1.2em}
+#entryState{top:83%;display:flex;align-items:center;gap:21px;color:var(--foam);font-size:clamp(14px,1.18vw,18px);letter-spacing:.38em;padding-left:.38em;text-shadow:0 0 14px #6effd7;animation:shimmer 1.65s ease-in-out infinite alternate}
+#entryState:before,#entryState:after{content:"";height:1px;width:clamp(48px,7vw,110px);background:linear-gradient(90deg,transparent,#69eade 75%,#ecfffb)}
+#entryState:after{transform:rotate(180deg)}
+#gate:disabled #entryState:before,#gate:disabled #entryState:after{animation:charging 1.65s ease-out both}
+#gate:enabled:hover #entryState{color:white}
+@keyframes charging{from{scale:0 1}to{scale:1 1}}
+@keyframes floatDrop{50%{transform:translateY(-7%)}}
+@keyframes shimmer{from{opacity:.64}to{opacity:1}}
+.arriving #gate{animation:release .78s ease-in forwards}
+.arriving #shell{animation:emerge .78s ease-out backwards}
+@keyframes release{to{opacity:0;transform:scale(1.18);filter:blur(9px)}}
+@keyframes emerge{0%,27%{opacity:0;transform:scale(.982)}100%{opacity:1;transform:none}}
+@media(max-aspect-ratio:4/5){
+ .titleFlow{font-size:10.3vw;top:54%}
+ .byline{top:64%;letter-spacing:.22em}
+ #entryState{top:80%}
+}
+@media(max-height:420px){
+ .titleFlow{font-size:9vh}.byline,#entryState{font-size:12px}
+}
+
+/* Only highlights flow across the chart. The shore and coordinates stay fixed. */
+.relief:after{content:"";position:absolute;inset:0;transform-origin:0 0;transform:var(--camera,none);transition:transform var(--journey);mask:var(--base-map) center/100% 100% no-repeat;background:linear-gradient(118deg,transparent 35%,#62ffe841 44%,#a2ffec8c 48%,#52fcff40 51%,transparent 56%),radial-gradient(ellipse 16% 80% at 59% 25%,#52ffd35c,transparent);background-size:250% 100%;animation:mapTide 9s linear infinite}
+@keyframes mapTide{from{background-position:100% 0}to{background-position:0 0}}
+.path path+path{stroke:#ffe5a2;animation-duration:6s}
+.pin i{background:#033540;box-shadow:0 0 0 1px #072834,0 0 13px #4dfff0}
+.pin .plate,.focused .hangzhou.hot .plate:not(.chosen){color:#e1fffc;background:linear-gradient(108deg,#063943f5,#041c2bea);border-color:#7eddd9}
+.pin small,.mapTip{color:#c1e9e8}
+.pin:is(.hot,:focus-visible,:hover) .plate{background:linear-gradient(108deg,#51452bf7,#092936f5);color:#fff1bc;border-color:#ffe28d}
+.pin .plate{position:relative}
+.pin .plate:after{content:"";position:absolute;inset:auto 0 -1px;height:1px;pointer-events:none;background:linear-gradient(90deg,transparent 39%,currentColor,transparent 61%) 100% 0/250% 100%;animation:mapTide 4.6s ease-in-out infinite}
+.pin:nth-child(even) .plate:after{animation-delay:-2s}
+.inscription{color:#d5fff2}
+.identity h1{color:#f1fffc;text-shadow:0 2px 14px #69ffed40}
+.home p,.crumb,footer,.eyeline,.option small,.option .icon{color:#c0e7e8}
+.option:not(.selected):before{background:linear-gradient(95deg,#0c505a8c,#07374377 78%,transparent);border-color:#82eddb42}
+.option.selected:before,.action:before,#tracks button[aria-pressed=true]{
+ background:radial-gradient(ellipse 14% 150% at 50% 100%,#85fff03d,transparent) 100% 0/260% 100%,linear-gradient(104deg,#087f82,#075368eb 55%,#063e4b88 93%,transparent);
+ border-block:1px solid #9efde8a6;box-shadow:inset 0 0 18px #66ffeb33,0 0 18px #32ffc335;animation:mapTide 5s ease-in-out infinite
+}
+.option.selected:after{background:radial-gradient(white 19%,#94ffde 31%,#088d88 51%,#e4fffa 70%);box-shadow:0 0 6px white,0 0 14px 3px #12c6ba}
+.option.selected b:before{background:radial-gradient(ellipse 55% 22% at 20% 50%,#4fffd070,transparent)}
+.option.selected b:after{box-shadow:0 1px 9px #4fffd4}
+.preview,.detail,dialog,#jukebox{
+ background:radial-gradient(ellipse 16% 180px at 50% 0,#30ffe41e,transparent) 100% 0/270% 100%,linear-gradient(120deg,#0a3642f2,#041926ed);
+ border-color:#79eddf48;border-top:1px solid #90fff0a1;box-shadow:0 20px 60px #000c193d,inset 0 0 40px #58dfdc0a;
+ animation:mapTide 10s ease-in-out infinite alternate
+}
+:is(.preview,.detail,dialog):before{content:"";pointer-events:none;position:absolute;inset:-1px 0 auto;height:2px;background:linear-gradient(90deg,transparent 40%,#81ead6 48%,white,#82ffed 52%,transparent 60%) 100% 0/260% 100%;animation:mapTide 6s ease-in-out infinite}
+/* The two cubic segments tile with matching tangents. */
+.preview:after,.detail:after{
+ inset:auto 0 0;width:auto;height:68px;pointer-events:none;box-shadow:none;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='68'%3E%3Cpath fill='none' stroke='%2374ffe1' stroke-opacity='.35' stroke-width='.8' d='M0 26 C80 -2 160 60 240 26 S400 54 480 26 M0 29 C80 4 160 57 240 29 S400 54 480 29 M0 32 C80 10 160 54 240 32 S400 54 480 32 M0 35 C80 16 160 51 240 35 S400 54 480 35 M0 38 C80 22 160 48 240 38 S400 54 480 38 M0 41 C80 28 160 45 240 41 S400 54 480 41 M0 44 C80 34 160 42 240 44 S400 54 480 44 M0 47 C80 40 160 39 240 47 S400 54 480 47 M0 50 C80 46 160 36 240 50 S400 54 480 50 '/%3E%3C/svg%3E") repeat-x;
+ mask-image:linear-gradient(90deg,transparent 13%,#0003 46%,#000);
+ animation:undertow 19s linear infinite
+}
+@keyframes undertow{to{background-position:480px 0}}
+.eyeline,.english,.heading span,.tags span,.turn small,.summary .english{color:#a3e3d9}
+.tags span,.near a,.return,#switchPage:before,.contact button#contact,.dialogbar{background:#0c444d8c;border-color:#7be4da59}
+#switchPage:hover:before,.near a:hover{background:#0b626c}
+.summary p,.detail p,dd,.letter .intro,.levels div{color:#e2f5f4}
+#tracks button{background-color:#0c323c85}
+#tracks button[aria-pressed=true]{box-shadow:inset 3px 0 var(--aqua)}
+@media(prefers-reduced-motion:reduce){
+ *,*:before,*:after{transition:none!important;animation:none!important}
+ .relief:after{opacity:.3}
+}

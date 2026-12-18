@@ -23,7 +23,7 @@ function renderAtlas(cities){
  }
  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1200">
  <defs><linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="250" y1="0" x2="1450" y2="450">
- <stop stop-color="#094369"/><stop offset=".55" stop-color="#07618a"/><stop offset="1" stop-color="#0a81a7"/>
+ <stop stop-color="#085263"/><stop offset=".55" stop-color="#087c85"/><stop offset="1" stop-color="#119998"/>
  </linearGradient></defs>
  <path fill="url(#ink)" d="${dots}"/></svg>`
  document.documentElement.style.setProperty('--base-map','url("data:image/svg+xml,'+encodeURIComponent(svg)+'")')

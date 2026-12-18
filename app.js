@@ -258,7 +258,7 @@ function route(){
      search()
    }
  }
- if(['contact','profile'].includes(id)&&!mail.open)mail.showModal()
+ if(!$('#shell').inert&&['contact','profile'].includes(id)&&!mail.open)mail.showModal()
  if(!(wasCity&&city&&!s))window.scrollTo(0,depth===0?homeScroll:0)
 }
 const normalize=value=>value.toLowerCase().replace(/[\s·：:]/g,'').replace(/最终幻想vii/g,'最终幻想7').replace('最终幻想xvi','最终幻想16').replace('最终幻想x','最终幻想10').replace('战地v','战地5').replace('暗黑破坏神iv','暗黑破坏神4').replace('战旗版','战棋版')
@@ -335,7 +335,7 @@ $('#copy').onclick=async()=>{
 $('#zoom').onclick=()=>$('#zoom').textContent=$('#pagewrap').classList.toggle('large')?'适应窗口':'放大'
 $('#sheet').onclick=()=>$('#zoom').click()
 window.addEventListener('keydown',e=>{
- if(document.querySelector('dialog[open]')||e.metaKey||e.altKey||e.ctrlKey)return
+ if($('#shell').inert||document.querySelector('dialog[open]')||e.metaKey||e.altKey||e.ctrlKey)return
  if(document.body.classList.contains('construction')){
    if(e.key==='Escape')switchPage.click()
    return
