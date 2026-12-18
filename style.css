@@ -601,3 +601,16 @@ dialog #ripples{width:100vw;height:100dvh}
  *,*:before,*:after{transition:none!important;animation:none!important}
  .relief:after{opacity:.3}
 }
+
+/* Keep interaction bounds stable. The lens only displaces painted pixels. */
+@media(prefers-reduced-motion:no-preference){
+ :is(#shell,dialog) .immersed{filter:brightness(1.12);text-shadow:0 1px 5px #002b35}
+ :is(.option,.action,#switchPage).immersed:before{filter:url("#meniscus")}
+ :is(#shell,dialog) .immersed>:is(b,.icon,.org,strong,span,small,i){scale:var(--bulge,1)}
+ :is(#shell,dialog) :is(a,button)>:is(b,.icon,.org,strong,span,small,i){transition:scale .15s ease-out}
+ :is(#shell,dialog) :is(a,button,summary):active:not(.pin){
+   scale:.975;
+   transition:scale .11s ease-out
+ }
+ :is(#shell,dialog) :is(button,a,summary):focus-visible{outline:2px solid var(--aqua);outline-offset:3px}
+}

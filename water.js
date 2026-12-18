@@ -29,15 +29,23 @@
  // Compression of the projected cells concentrates light. Everything below the
  // surface uses the same interpolated offsets, including the projected land.
  const light=document.createElement('canvas'),lctx=light.getContext('2d')
- let pitch,cols,rows,dx,dy,ridge,lit
+ const caustic=document.createElement('canvas'),reflection=caustic.getContext('2d')
+ let pitch,cols,rows,dx,dy,ambientX,ambientY,ridge,trough,ripple,lit,film
  function makeField(){
-   pitch=Math.max(2.6,Math.sqrt(width*height/135000))
+   pitch=Math.max(2.6,Math.sqrt(width*height/110000))
    cols=light.width=Math.ceil(width/pitch)+2
    rows=light.height=Math.ceil(height/pitch)+2
    dx=new Float32Array(cols*rows)
    dy=new Float32Array(cols*rows)
+   ambientX=new Float32Array(cols*rows)
+   ambientY=new Float32Array(cols*rows)
    ridge=new Float32Array(cols*rows)
+   trough=new Float32Array(cols*rows)
+   ripple=new Float32Array(cols*rows)
    lit=lctx.createImageData(cols,rows)
+   caustic.width=cols
+   caustic.height=rows
+   film=reflection.createImageData(cols,rows)
  }
  let change=-Infinity,scrollPull=0,previousScroll=scrollY
  window.addEventListener('hashchange',()=>{change=performance.now()})
@@ -45,12 +53,52 @@
    scrollPull=Math.max(-1,Math.min(1,scrollPull+(scrollY-previousScroll)/210))
    previousScroll=scrollY
  },{passive:true})
+ // Integrate a swept fingertip, in screen space. Along-track falloff joins
+ // segments smoothly, while the two banks widen and roll back into the trough.
+ const lifetime=880
+ function displace(now,scale){
+   const span=17+9*scale
+   for(const p of trail){
+     const age=limit((now-p.time)/lifetime)
+     const bank=span*(.61+1.59*age),half=span*(.53+.32*age)
+     const length=span*(.76+age*.52)
+     const force=p.mass*(1-age)**1.65/length
+     const reach=bank+half*2.4
+     // Carry the older banks sideways with the underlying surface.
+     const k=limit(Math.round(p.y/pitch),rows-1)*cols+limit(Math.round(p.x/pitch),cols-1)
+     const drift=.24+age*.92
+     const cx=p.x+p.tx*age*24+ambientX[k]*drift,cy=p.y+p.ty*age*24+ambientY[k]*drift
+     const top=Math.max(0,Math.floor((cy-reach)/pitch)),bottom=Math.min(rows,(cy+reach)/pitch)
+     const left=Math.max(0,Math.floor((cx-reach)/pitch)),right=Math.min(cols,(cx+reach)/pitch)
+     for(let j=top;j<bottom;j++){
+       const y=j*pitch-cy
+       for(let i=left;i<right;i++){
+         const x=i*pitch-cx
+         const u=(x*p.tx+y*p.ty)/length
+         if(Math.abs(u)>2.2)continue
+         const n=j*cols+i
+         const v=y*p.tx-x*p.ty+.43*(p.ty*ambientX[n]-p.tx*ambientY[n])
+         const d=(Math.abs(v)-bank)/half
+         if(d>2.2)continue
+         const w=force*exp(-u*u)
+         const crest=w*exp(-d*d*1.5)
+         const pull=w*exp(-v*v/(bank*bank*.8))
+         const side=(v<0?-1:1)*crest*(1-1.8*d)
+         dx[n]+=span*(.34*p.tx*pull-.29*p.ty*side)
+         dy[n]+=span*(.34*p.ty*pull+.29*p.tx*side)
+         ridge[n]+=crest*(.72-.28*Math.sign(v)*(p.tx+.5*p.ty))
+         trough[n]+=pull
+       }
+     }
+   }
+ }
  function field(t,now,fade){
    const surge=sin(PI*limit((now-change)/820))
    const lift=surge*.86+scrollPull*.56
    scrollPull*=.88
    const scale=Math.min(1,unit/750),size=.6+.4*scale
    ridge.fill(0)
+   trough.fill(0)
    for(let j=0,n=0;j<rows;j++){
      const y=j*pitch/size
      const a=sin(y*.018+t*.77),b=cos(y*.03-t*.46)
@@ -64,22 +112,11 @@
        dy[n]=size*(4.7*a+3.2*swell-3.1*cross+1.2*detail+1.45*curl+lift*(6*cross-14))
      }
    }
-   // A moving pointer pulls the water along its tangent. No radial impulse.
-   for(const p of trail){
-     const age=limit((now-p.time)/550)
-     const spread=(38+22*scale)*(1+age*.55), r=Math.ceil(1.7*spread/pitch)
-     const volume=Math.min(16,Math.hypot(p.vx,p.vy))/spread*(1-age)**1.6
-     const cx=p.x/pitch,cy=p.y/pitch
-     for(let j=Math.max(0,Math.floor(cy)-r);j<Math.min(rows,cy+r);j++){
-       for(let i=Math.max(0,Math.floor(cx)-r);i<Math.min(cols,cx+r);i++){
-         const a=(i-cx)*pitch/spread,b=(j-cy)*pitch/spread
-         const w=exp(-(a*a+b*b)*1.6)*volume
-         const n=j*cols+i
-         ridge[n]+=w
-         dx[n]+=w*(.46*p.vx+22*a)
-         dy[n]+=w*(.46*p.vy+22*b)
-       }
-     }
+   ripple.fill(0)
+   if(trail.length||waves.length){
+     ambientX.set(dx)
+     ambientY.set(dy)
+     displace(now,scale)
    }
    for(const wave of waves){
      const {x,y,radius,strength}=wave
@@ -87,15 +124,35 @@
        const v=j*pitch-y
        for(let i=0;i<cols;i++,n++){
          const u=i*pitch-x
-         const dist=Math.sqrt(u*u+v*v)||1,d=dist-radius
-         if(d>58||d< -195)continue
-         const slope=sin((d+18)*.075)*exp(-((d+32)**2)/6400)*strength*15/dist
+         const dist=Math.sqrt(u*u+v*v)||1
+         if(dist-radius>50||dist-radius< -212)continue
+         // Bend the front with the current. Reflection, refraction and button
+         // glints all follow this phase, including the two diminishing echoes.
+         const drift=(u*ambientX[n]+v*ambientY[n])/dist
+         const d=dist-radius-.86*drift*limit(radius/95)
+         const phase=d*tau/68
+         const envelope=exp(-((d+28)**2)/10800)*strength*limit((40-d)/36)*limit((d+202)/60)
+         const slope=sin(phase+.85)*envelope*12/dist
          dx[n]+=u*slope
          dy[n]+=v*slope
+         const peak=.5+.5*cos(phase)
+         const sun=.67+.25*sin(drift*.32+phase)+.15*(u-v)/dist
+         ripple[n]+=envelope*(sun*(.46*peak**3+.88*peak**24)-.45*sin(phase+.38))
        }
      }
    }
-   const rgba=lit.data
+   // Bound overlapping strokes before differentiating the optical surface.
+   if(trail.length||waves.length>1){
+     for(let n=0;n<dx.length;n++){
+       const d2=dx[n]*dx[n]+dy[n]*dy[n]
+       if(d2<400)continue
+       const d=Math.sqrt(d2),k=(20+10*(d-20)/(d-10))/d
+       dx[n]*=k
+       dy[n]*=k
+     }
+   }
+   const rgba=lit.data,skin=film.data
+   if(trail.length||waves.length)skin.fill(0)
    for(let n=0;n<dx.length-cols-1;n++){
      const xx=(dx[n+1]-dx[n])/pitch,xy=(dx[n+cols]-dx[n])/pitch
      const yx=(dy[n+1]-dy[n])/pitch,yy=(dy[n+cols]-dy[n])/pitch
@@ -117,20 +174,34 @@
      rgba[n*4]=14+213*pearl
      rgba[n*4+1]=128+122*pearl
      rgba[n*4+2]=156+99*pearl
-     rgba[n*4+3]=6+focus*23+sheen*12+spec*74+crest*(52+spec*86)
+     // Refract a broad band of skylight along with the atlas and filaments.
+     const shaft=sin(((n%cols+.31*Math.floor(n/cols))*pitch-1.6*dx[n]-.55*dy[n])*.029+t*.45)
+     rgba[n*4+3]=5+8*shaft*shaft*shaft*shaft+focus*23+sheen*12+spec*74+crest*(25+spec*70)
+     if(ridge[n]+trough[n]+Math.abs(ripple[n])>.005){
+       // Reflected sky and a darker channel on the near face of the wake.
+       const light=crest*(.13+.42*sheen+1.12*focus+.9*glint+.24*sin(ambientX[n]*.58+ambientY[n]*.4))
+       const shade=limit(trough[n])*.5+Math.max(0,-ripple[n])
+       const high=limit(light-shade*.24+Math.max(0,ripple[n]))
+       skin[n*4]=4+182*high
+       skin[n*4+1]=23+232*high
+       skin[n*4+2]=38+217*high
+       skin[n*4+3]=Math.min(158,high*138+shade*72)
+     }
    }
    lctx.putImageData(lit,0,0)
+   if(trail.length||waves.length)reflection.putImageData(film,0,0)
    ctx.globalAlpha=.74-.44*fade
    ctx.drawImage(light,0,0,cols*pitch,rows*pitch)
  }
  // Bilinear sampling with the local Jacobian for each refracted dot.
- let ox,oy,xx,xy,yx,yy
+ let ox,oy,xx,xy,yx,yy,energy
  function sample(x,y){
    const u=limit(x/pitch,cols-1.01),v=limit(y/pitch,rows-1.01)
    const i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,n=j*cols+i
    const x0=dx[n],y0=dy[n],ex=dx[n+1]-x0,ey=dy[n+1]-y0
    const fx=dx[n+cols]-x0,fy=dy[n+cols]-y0
    const tx=dx[n+cols+1]-x0-ex-fx,ty=dy[n+cols+1]-y0-ey-fy
+   energy=limit(ridge[n]+.56*trough[n]+Math.abs(ripple[n]))
    ox=x0+a*ex+b*(fx+a*tx)
    oy=y0+a*ey+b*(fy+a*ty)
    xx=(ex+b*tx)/pitch;xy=(fx+a*tx)/pitch
@@ -161,11 +232,11 @@
      const x=camera.left+u*camera.width,y=camera.top+v*camera.height
      if(x< -36||x>width+36||y< -36||y>height+36)continue
      sample(x,y)
-     const bend=weight*Math.min(1,camera.width/840)
+     const bend=weight*Math.min(1,camera.width/970+.36*energy)
      const gain=limit(.54-.76*(xx+yy)*bend+.25*cos(12*(u+.29*v-lightX)))
      ink.fillStyle=gain>.78?'#74f9e4':gain>.48?'#2be5d6':'#19b2c7'
      ink.globalAlpha=.32+gain*.51
-     const k=bend*.72
+     const k=bend*.72/(1+.23*energy*Math.max(Math.abs(xx),Math.abs(xy),Math.abs(yx),Math.abs(yy)))
      ink.setTransform(ratio*(1+k*xx),ratio*k*yx,ratio*k*xy,ratio*(1+k*yy),
        ratio*(x-bounds.left+ox*bend),ratio*(y-bounds.top+oy*bend))
      ink.fillRect(-side/2,-side/2,side,side)
@@ -340,26 +411,89 @@
  document.querySelectorAll('dialog').forEach(dialog=>
    topLayer.observe(dialog,{attributes:true,attributeFilter:['open']}))
  const trail=[],waves=[]
- let pointer
- window.addEventListener('pointermove',e=>{
-   if(noMotion.matches||e.pointerType==='touch'||!e.isPrimary)return
+ let pointer,contact,lastPress,glide,demo,swiped=false
+ const coarse=matchMedia('(hover: none) and (pointer: coarse)')
+ function stroke(x,y,time,kind){
+   if(noMotion.matches)return
+   if(pointer&&pointer.kind===kind&&time-pointer.time<220){
+     const vx=x-pointer.x,vy=y-pointer.y,dist=Math.hypot(vx,vy)
+     if(dist<1.5)return
+     const speed=dist/Math.max(8,time-pointer.time)
+     const steps=Math.min(36,Math.ceil(dist/10))
+     const mass=Math.min(13,dist/steps)*(.48+.52*limit(speed/1.25))*(kind==='demo' ? .72 : 1)
+     const tx=vx/dist,ty=vy/dist
+     for(let i=0;i<steps;i++){
+       const f=(i+.5)/steps
+       trail.push({x:pointer.x+vx*f,y:pointer.y+vy*f,tx,ty,mass,time:pointer.time+(time-pointer.time)*f})
+     }
+     if(trail.length>92)trail.splice(0,trail.length-92)
+     if(kind==='touch'){
+       swiped=true
+       glide={x,y,tx,ty,time,speed:limit(speed,1.35)}
+     }
+   }
+   pointer={x,y,time,kind}
+ }
+ function steer(e,kind){
+   if(noMotion.matches)return
    const x=e.clientX,y=e.clientY,time=performance.now()
-   if(!pointer||time-pointer.time>180){
-     trail.length=0
-     pointer={x,y,time}
-     trail.push({x,y,vx:0,vy:0,time})
-     return
+   demo=null
+   contact={x,y,time,kind}
+   stroke(x,y,time,kind)
+ }
+ function depress(e){
+   if(noMotion.matches)return
+   lastPress={x:e.clientX,y:e.clientY,time:performance.now()}
+ }
+ const passive={passive:true,capture:true}
+ window.addEventListener('pointermove',e=>{
+   if(e.pointerType!=='touch'&&e.isPrimary)steer(e,'mouse')
+ },passive)
+ window.addEventListener('pointerdown',e=>{
+   if(e.pointerType!=='touch'&&e.isPrimary){steer(e,'mouse');depress(e)}
+ },passive)
+ window.addEventListener('pointerout',e=>{
+   if(!e.relatedTarget&&e.pointerType!=='touch'){contact=null;pointer=null}
+ },passive)
+ // Passive touch events continue to arrive after native scrolling cancels
+ // pointermove. Never capture the gesture or cancel pan, tap or pinch.
+ let touching=false
+ function release(){
+   touching=false
+   if(contact?.kind==='touch')contact.time=performance.now()
+ }
+ window.addEventListener('touchstart',e=>{
+   glide=null
+   pointer=null
+   touching=e.touches.length===1
+   if(!touching){contact=null;return}
+   steer(e.touches[0],'touch')
+   depress(e.touches[0])
+ },passive)
+ window.addEventListener('touchmove',e=>{
+   if(touching&&e.touches.length===1)steer(e.touches[0],'touch')
+ },passive)
+ window.addEventListener('touchend',release,passive)
+ window.addEventListener('touchcancel',()=>{glide=null;release()},passive)
+ window.addEventListener('blur',()=>{contact=pointer=glide=null;touching=false})
+ function drift(now){
+   if(!touching&&glide){
+     const t=now-glide.time
+     if(t<300&&pointer?.kind!=='mouse'){
+       const d=glide.speed*68*(1-exp(-t/83))
+       stroke(glide.x+glide.tx*d,glide.y+glide.ty*d,now,'glide')
+     }else glide=null
    }
-   const vx=x-pointer.x,vy=y-pointer.y
-   if(Math.hypot(vx,vy)<3)return
-   const steps=Math.min(14,Math.ceil(Math.hypot(vx,vy)/13))
-   for(let i=1;i<=steps;i++){
-     const f=i/steps
-     trail.push({x:pointer.x+vx*f,y:pointer.y+vy*f,vx:vx/steps,vy:vy/steps,time:pointer.time+(time-pointer.time)*f})
-   }
-   if(trail.length>58)trail.splice(0,trail.length-58)
-   pointer={x,y,time}
- },{passive:true})
+   // One quiet sweep across the land introduces the interaction on touch screens.
+   if(!demo||swiped||touching||now<demo.start)return
+   const f=limit((now-demo.start)/1280)
+   const map=document.querySelector('.home:not(.byCity) .relief')
+   if(!map||scrollY>12||document.querySelector('dialog[open]')){demo=null;return}
+   const r=map.getBoundingClientRect()
+   const q=.5-.5*cos(f*PI)
+   stroke(r.left+r.width*(.32+.39*q),r.top+r.height*(.67-.37*q-.13*sin(q*PI)),now,'demo')
+   if(f===1)demo=null
+ }
  function press(x,y){
    if(noMotion.matches)return
    const reach=Math.hypot(Math.max(x,width-x),Math.max(y,height-y))
@@ -368,13 +502,21 @@
  }
  window.addEventListener('click',e=>{
    if(e.detail>0&&e.button===0)press(e.clientX,e.clientY)
+   else if(!e.detail&&entered&&e.target.closest('a,button,summary')){
+     const r=e.target.getBoundingClientRect()
+     const x=r.left+r.width/2,y=r.top+r.height/2
+     depress({clientX:x,clientY:y})
+     press(x,y)
+   }
  },true)
  function updateWater(now){
    if(noMotion.matches){
      waves.length=trail.length=0
-     pointer=null
-   }
-   while(trail.length&&now-trail[0].time>=550)trail.shift()
+     contact=pointer=glide=demo=lastPress=null
+   }else drift(now)
+   if(contact?.kind==='touch'&&!touching&&now-contact.time>520)contact=null
+   if(lastPress&&now-lastPress.time>430)lastPress=null
+   while(trail.length&&now-trail[0].time>=lifetime)trail.shift()
    while(waves.length&&now-waves[0].start>=1580)waves.shift()
    for(const w of waves){
      const u=limit((now-w.start)/1580)
@@ -382,69 +524,158 @@
      w.strength=limit((1-u)*4.5)*(1-.53*u)
    }
  }
+ // A single, movable SVG lens bends only the painted pixels of the control.
+ // R/G store inverse sampling offsets, zero at the centre and outside the rim.
+ const lens=document.getElementById('meniscus')
+ const lensImage=document.getElementById('lensMap')
+ const displacement=lens.querySelector('feDisplacementMap')
+ let focused,lensX,lensY,lensPower=0
+ function makeLens(){
+   const c=document.createElement('canvas')
+   c.width=c.height=136
+   const g=c.getContext('2d'),pixels=g.createImageData(136,136)
+   for(let y=0,k=0;y<136;y++){
+     for(let x=0;x<136;x++,k+=4){
+       const u=(x-67.5)/68,v=(y-67.5)/68
+       const curve=372*limit(1-u*u-v*v)**2
+       pixels.data[k]=128-u*curve
+       pixels.data[k+1]=128-v*curve
+       pixels.data[k+3]=255
+     }
+   }
+   g.putImageData(pixels,0,0)
+   lensImage.setAttribute('href',c.toDataURL())
+ }
+ makeLens()
+ const controls='button:not(#gate),a:not(.pin),.pin .plate,.pin i,summary'
+ function attribute(node,name,value){
+   if(node.getAttribute(name)!==String(value))node.setAttribute(name,value)
+ }
+ function setLens(target,r,now){
+   if(focused!==target){
+     focused?.classList.remove('immersed')
+     if(focused)for(const child of focused.children)child.style.removeProperty('--bulge')
+     focused=target
+     lensPower=0
+     if(!target)return
+     focused.classList.add('immersed')
+     lensX=contact.x-r.left
+     lensY=contact.y-r.top
+   }
+   if(!target)return
+   const linger=contact.kind==='touch'&&!touching?limit(1-(now-contact.time)/520):1
+   const push=lastPress?limit(1-(now-lastPress.time)/430):0
+   lensPower+=(linger*(11+push*10)-lensPower)*.32
+   lensX+=(contact.x-r.left-lensX)*.46
+   lensY+=(contact.y-r.top-lensY)*.46
+   // Preserve the outlines of small glyphs. Magnify their vector layer instead.
+   const labels=[]
+   for(const child of target.children){
+     if(!child.matches('b,.icon,.org,strong,span,small,i'))continue
+     const box=child.getBoundingClientRect()
+     if(!box.width)continue
+     const dist=Math.abs(box.left+box.width*.5-r.left-lensX)
+     const magnification=1+.079*limit(lensPower/11)*exp(-dist*dist/3800)
+     labels.push([child,magnification.toFixed(3)])
+   }
+   for(const [child,k] of labels){
+     if(child.style.getPropertyValue('--bulge')!==k)child.style.setProperty('--bulge',k)
+   }
+   attribute(lens,'width',Math.ceil(r.width)+96)
+   attribute(lens,'height',Math.ceil(r.height)+96)
+   attribute(lensImage,'x',Math.round(lensX)-68)
+   attribute(lensImage,'y',Math.round(lensY)-68)
+   attribute(displacement,'scale',lensPower.toFixed(1))
+ }
+ function reflections(now){
+   if(!entered||shell.inert||noMotion.matches){setLens(null);return}
+   const scope=document.querySelector('dialog[open]')||shell
+   const hit=contact&&document.elementFromPoint(contact.x,contact.y)
+   const target=hit?.closest(controls)
+   let rect=null
+   const boxes=[]
+   for(const el of scope.querySelectorAll(controls)){
+     if(el.closest('[inert],.away'))continue
+     const r=el.getBoundingClientRect()
+     if(!r.width||r.bottom<0||r.top>height||r.right<0||r.left>width)continue
+     if(el===target)rect=r
+     const pane=el.matches('.option,.plate,.action,#tracks button,.near a,#switchPage,#contact,.return')
+     boxes.push({r,el,pane})
+   }
+   setLens(rect?target:null,rect,now)
+   for(const {r,el,pane} of boxes){
+     const {left:x,top:y,width:w,height:h}=r
+     const active=el===focused
+     const cy=y+h/2
+     const press=lastPress&&lastPress.x>=x&&lastPress.x<=x+w&&lastPress.y>=y&&lastPress.y<=y+h
+       ?limit(1-(now-lastPress.time)/430):0
+     const tilt=el.matches('.option,.action,#switchPage,#contact')?h*.08:0
+     const inset=el.id==='switchPage'?4:0
+     const hot=el.closest('.pin.hot')
+     const tint=hot?'255,232,163':'119,255,234'
+     // Sample across each control. Even a wave originating outside the button
+     // moves the reflection through it, without moving the click target.
+     const count=Math.max(3,Math.ceil(w/14))
+     let power=0,spot=x+w/2
+     const rim=surface.createLinearGradient(x,0,x+w,0)
+     for(let i=0;i<=count;i++){
+       const px=x+w*i/count
+       sample(px,cy)
+       let a=.74*energy
+       if(contact){
+         const d=(px-contact.x)**2+(cy-contact.y)**2
+         const near=active?limit(lensPower/11):.36*limit(1-(now-contact.time)/650)
+         a+=near*exp(-d/3300)
+       }
+       if(a>power){power=a;spot=px}
+       const sky=limit(.32-.5*yy+.28*xx+.038*oy)
+       rim.addColorStop(i/count,'rgba('+tint+','+limit(.041*sky+.165*a,.3).toFixed(3)+')')
+     }
+     if(!pane&&power<.04&&!press)continue
+     surface.save()
+     surface.globalAlpha=1
+     surface.beginPath()
+     surface.moveTo(x+tilt,y+inset)
+     surface.lineTo(x+w+tilt,y+inset)
+     surface.lineTo(x+w-tilt,y+h-inset)
+     surface.lineTo(x-tilt,y+h-inset)
+     surface.closePath()
+     surface.clip()
+     surface.fillStyle=rim
+     surface.fillRect(x-tilt,y,w+2*tilt,h)
+     surface.fillRect(x-tilt,y+inset,w+2*tilt,1.2)
+     surface.fillRect(x-tilt,y+h-inset-1.5,w+2*tilt,1.5)
+     if(power>.07||press){
+       sample(spot,cy)
+       const hx=spot+ox*.52,hy=cy+oy*.45
+       const glimmer=surface.createRadialGradient(hx,hy,0,hx,hy,62)
+       glimmer.addColorStop(0,'#00152318')
+       glimmer.addColorStop(.46,'#02263615')
+       glimmer.addColorStop(.7,'rgba('+tint+',.14)')
+       glimmer.addColorStop(1,'rgba('+tint+',0)')
+       surface.globalAlpha=limit(power*.76+press)
+       surface.fillStyle=glimmer
+       surface.fillRect(x-tilt,y,w+2*tilt,h)
+       surface.globalAlpha=limit(power*.65+press)
+       glow(surface,hx,y+inset,10+press*17,hot?'#fff5d4':'#dcffff')
+       glow(surface,hx+oy,y+h-inset,7+press*8,'#dbfffb')
+     }
+     surface.restore()
+   }
+ }
  function wake(now){
    if(!surface)return
    surface.clearRect(0,0,width,height)
+   reflections(now)
    if(noMotion.matches)return
-   // Draw a continuous tapered ribbon, never a series of stamped circles.
-   if(trail.length){
-     const head=trail[trail.length-1]
-     const opacity=limit(1-(now-head.time)/550)
-     surface.globalAlpha=.24*opacity
-     glow(surface,head.x,head.y,29,'#8affeb')
-     if(trail.length>1){
-       const points=trail.map((p,i)=>{
-         const len=Math.hypot(p.vx,p.vy)||1
-         const age=limit((now-p.time)/550)
-         const f=i/(trail.length-1)
-         sample(p.x,p.y)
-         const swell=sin(PI*f)*(1-age)
-         const drift=(1-f)*(.4+.72*age)
-         return {x:p.x+ox*drift,y:p.y+oy*drift,nx:-p.vy/len,ny:p.vx/len,
-           span:(6+2*sin(12*f-clock*5))*swell}
-       })
-       const tail=points[0]
-       const tint=surface.createLinearGradient(tail.x,tail.y,head.x,head.y)
-       tint.addColorStop(0,'#76faff00')
-       tint.addColorStop(.6,'#48efeb')
-       tint.addColorStop(1,'#ecfffe')
-       surface.lineCap='round'
-       for(const [side,weight,alpha] of [[0,20,.052],[.25,9,.082],[.5,1.25,.77],[-1,.68,.26]]){
-         surface.beginPath()
-         let px=tail.x,py=tail.y
-         surface.moveTo(px,py)
-         for(const p of points){
-           const x=p.x+p.nx*side*p.span,y=p.y+p.ny*side*p.span
-           surface.quadraticCurveTo(px,py,(x+px)/2,(y+py)/2)
-           px=x;py=y
-         }
-         surface.lineTo(head.x,head.y)
-         surface.strokeStyle=tint
-         surface.globalAlpha=opacity*alpha
-         surface.lineWidth=weight
-         surface.stroke()
-       }
-     }
+   if(trail.length||waves.length){
+     surface.globalAlpha=focused ? .58 : .85
+     surface.drawImage(caustic,0,0,cols*pitch,rows*pitch)
    }
-   for(const {x,y,radius,strength} of waves){
-     for(let j=0;j<3;j++){
-       const r=radius-68*j
-       if(r<=0)continue
-       surface.globalAlpha=strength*(.82-.23*j)
-       const w=Math.min(24,r*.7)
-       const light=surface.createRadialGradient(x,y,r-w,x,y,r+w)
-       light.addColorStop(0,'#00355000')
-       light.addColorStop(.2,'#011d3c66')
-       light.addColorStop(.47,'#4bfbfe3c')
-       light.addColorStop(.52,'#bcfffab0')
-       light.addColorStop(.57,'#3ceee755')
-       light.addColorStop(1,'#39ebdc00')
-       surface.strokeStyle=light
-       surface.lineWidth=w*2
-       surface.beginPath()
-       surface.arc(x,y,r,0,tau)
-       surface.stroke()
-     }
+   if(contact){
+     const age=limit((now-contact.time)/480)
+     surface.globalAlpha=.19*(1-age)
+     glow(surface,contact.x,contact.y,32,'#8affeb')
    }
    surface.globalAlpha=1
  }
@@ -496,6 +727,7 @@
    if(entered||gate.disabled)return
    entered=true
    departure=performance.now()
+   if(coarse.matches&&!swiped&&!noMotion.matches)demo={start:departure+1740}
    if(!e.detail)press(width/2,height/2)
    document.body.classList.replace('waiting','arriving')
    document.dispatchEvent(new Event('enterPortfolio'))

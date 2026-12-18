@@ -120,7 +120,7 @@ async function check() {
       if(entering)await main.locator('.shanghai span').click()
       else await p.click('#goHome')
       await main.locator(entering?'.coast.focused':'.coast:not(.focused)').waitFor()
-      const samples=await main.evaluate(async root=>{
+      const samples=await main.evaluate(async (root,expected)=>{
         const path=root.querySelector('.path path')
         const points=[path.getPointAtLength(0),path.getPointAtLength(path.getTotalLength())]
         const pins=['shanghai','guangzhou'].map(id=>root.querySelector('.pin.'+id))
@@ -135,9 +135,9 @@ async function check() {
             return Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2)
           })
           readings.push({alpha,drift:Math.max(...drift)})
-        }while(performance.now()-start<960)
+        }while(performance.now()-start<960||(readings.at(-1).alpha!==expected&&performance.now()-start<1800))
         return readings
-      })
+      },entering?0:1)
       const maxDrift=Math.max(...samples.map(s=>s.drift))
       console.log(entering?'zoom in':'zoom out',samples.length,'frames, drift',maxDrift.toFixed(2),'px')
       assert.ok(maxDrift<1.5)
@@ -240,7 +240,7 @@ async function check() {
     // Hover leaves a narrow wake, with no expanding wave in front of it.
     assert.equal(await p.evaluate(()=>document.querySelector('#ripples').getContext('2d')
       .getImageData(710,340,130,120).data.some(v=>v!==0)),false)
-    await p.waitForTimeout(560)
+    await p.waitForTimeout(940)
     assert.equal(await hasWaves(),false)
     await p.mouse.click(640,400)
     await p.waitForFunction(()=>{
@@ -249,6 +249,47 @@ async function check() {
     })
     await p.waitForTimeout(950)
     assert.equal(await hasWaves(),false)
+    // The painted background bends while the same link remains clickable.
+    const firstRow=menu.first()
+    const before=await firstRow.boundingBox()
+    await firstRow.hover({position:{x:82,y:22}})
+    await p.waitForFunction(()=>document.querySelector('.menu .immersed')&&
+      Number(document.querySelector('#meniscus feDisplacementMap').getAttribute('scale'))>8)
+    assert.ok((await firstRow.evaluate(el=>getComputedStyle(el,'::before').filter)).includes('meniscus'))
+    assert.deepEqual(await firstRow.boundingBox(),before)
+    await p.mouse.move(3,3)
+    await p.locator('.immersed').waitFor({state:'detached'})
+    await p.close()
+
+    // Real touch input. Native page panning must survive pointer cancellation.
+    const phone=await browser.newPage({viewport:{width:390,height:710},offline:true,hasTouch:true,isMobile:true})
+    phone.on('pageerror',e=>errors.push(e.message))
+    phone.setDefaultTimeout(8500)
+    await phone.goto(pathToFileURL(path.resolve(target)).href)
+    await phone.locator('#gate:enabled').tap()
+    await phone.locator('#gate').waitFor({state:'detached'})
+    await phone.waitForTimeout(1050)
+    const client=await phone.context().newCDPSession(phone)
+    const send=(type,x,y)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]})
+    const row=phone.locator('.menu .option').first()
+    const box=await row.boundingBox()
+    const y=box.y+box.height/2
+    await send('touchStart',95,y)
+    await phone.waitForSelector('.menu .option.immersed')
+    for(let i=1;i<=12;i++)await send('touchMove',95+12*i,y)
+    await send('touchEnd')
+    await phone.locator('.immersed').waitFor({state:'detached'})
+    assert.equal(new URL(phone.url()).hash,'')
+    assert.equal(await phone.evaluate(()=>scrollY),0)
+    await send('touchStart',252,420)
+    for(let i=1;i<=14;i++)await send('touchMove',252-i*7,420-i*12)
+    await send('touchEnd')
+    await phone.waitForFunction(()=>scrollY>20)
+    assert.equal(new URL(phone.url()).hash,'')
+    await phone.emulateMedia({reducedMotion:'reduce'})
+    await phone.waitForSelector('.relief:not(.refracting)')
+    await row.tap()
+    await phone.waitForSelector('.library')
     assert.deepEqual(errors,[])
     console.log('PASS:',target)
   } finally { await browser.close() }
