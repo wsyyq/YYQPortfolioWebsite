@@ -17,9 +17,11 @@ cd YYQPortfolioWebsite
 
 ## 新版网页参考
 
-[侦探网站概念图原始压缩包](_references/detective-website-concepts.zip) 与项目一同克隆，无需 Git LFS。之后在本仓库的会话里说「调用新版网页的侦探网站参考图」即可指明这份素材。当前网站和离线版均不加载它，左上角切换后仍显示「网页施工中」。
+[侦探网站概念图](_references/detective-website-concepts/) 共 10 张，均为 2688 × 1536 的 PNG 原图。普通克隆即可获取，无需 Git LFS。换机后可按编号或名称调用。当前网站和离线版均不加载这些图片。
 
-文件大小为 40,502,888 字节，SHA-256 为 `0e509718970a9d82f23a879c20c2539b95e0417b631d9391a78acd0b8c1208ce`。
+[01 轨道入口](_references/detective-website-concepts/01_轨道入口.png) · [02 折叠网膜](_references/detective-website-concepts/02_折叠网膜.png) · [03 失真索引](_references/detective-website-concepts/03_失真索引.png) · [04 放射线索](_references/detective-website-concepts/04_放射线索.png) · [05 悬浮档案](_references/detective-website-concepts/05_悬浮档案.png)
+
+[06 折面线索](_references/detective-website-concepts/06_折面线索.png) · [07 时间剖面](_references/detective-website-concepts/07_时间剖面.png) · [08 站台重建](_references/detective-website-concepts/08_站台重建.png) · [09 情报侧栏](_references/detective-website-concepts/09_情报侧栏.png) · [10 情报聚焦](_references/detective-website-concepts/10_情报聚焦.png)
 
 ## 本地验证
 

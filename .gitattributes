@@ -610,5 +610,5 @@ angel.ogg -filter -diff -merge -text
 # po
 *.[pP][oO] filter=lfs diff=lfs merge=binary -text
 
-# Keep this reference archive available in ordinary clones without Git LFS.
-_references/detective-website-concepts.zip -filter -diff -merge -text
+# Keep the original concept images available in ordinary clones without Git LFS.
+_references/detective-website-concepts/*.png -filter -diff -merge -text

@@ -11,7 +11,7 @@ description: 维护 wsyyq/YYQPortfolioWebsite 杨远秋的游戏策划作品集�
 
 仓库随附两个技能。维护本站时调用 `$yyq-portfolio`，设计或审查界面时再读取 [UI 设计技能](../ui-design-system/SKILL.md)，可直接调用 `$ui-design-system`。在其他机器克隆后从仓库根打开项目。若客户端未自动发现技能，可直接读取上述两份 SKILL.md。网页运行不依赖技能文件。
 
-换机使用说明见[仓库首页](../../../README.md)。用户说「新版网页参考图」「侦探网站概念图」时，对应仓库根目录的 [_references/detective-website-concepts.zip](../../../_references/detective-website-concepts.zip)。仅在用户要求调用素材时，在仓库外的临时目录解压并查看图片。现有网站不加载此包，切换入口仍显示施工页。
+换机使用说明见[仓库首页](../../../README.md)。用户说「新版网页参考图」「侦探网站概念图」时，直接查看[侦探网站概念图目录](../../../_references/detective-website-concepts/)下编号 01 至 10 的 PNG 原图，按用户指定的编号或名称选取。当前作品集不加载这些图片，切换入口仍显示施工页。
 
 ## 修改入口
 
