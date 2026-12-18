@@ -212,8 +212,35 @@
  const cities=places.map(project)
  const offsets=new WeakMap()
  function move(el,x,y){
-   el.style.translate=x.toFixed(2)+'px '+y.toFixed(2)+'px'
+   const px=x.toFixed(2)+'px',py=y.toFixed(2)+'px'
+   if(el.matches('.option'))el.style.setProperty('--drift',px+' '+py)
+   else if(el.matches('dialog')){
+     // A transformed dialog would turn the fixed water overlay into a local one.
+     el.style.setProperty('--bob-x',px)
+     el.style.setProperty('--bob-y',py)
+     el.style.setProperty('--bob-r',(-x).toFixed(2)+'px')
+     el.style.setProperty('--bob-b',(-y).toFixed(2)+'px')
+   }else el.style.translate=px+' '+py
    offsets.set(el,{x,y})
+ }
+ // Cache the unbent curve. Only its interior bends locally; the existing
+ // affine transform still attaches both ends to the projected city markers.
+ const routes=new WeakMap()
+ function bendRoute(route,camera){
+   const first=route.firstElementChild
+   let base=routes.get(first)
+   if(!base){
+     const length=first.getTotalLength()
+     base={d:first.getAttribute('d'),points:Array.from({length:65},(_,i)=>first.getPointAtLength(i*length/64))}
+     routes.set(first,base)
+   }
+   let d=''
+   base.points.forEach(({x,y},i)=>{
+     sample(camera.left+x*camera.width/100,camera.top+y*camera.height/100)
+     const factor=sin(PI*i/64)*(.28+.24*energy)
+     d+=(i?'L':'M')+(x+ox*factor*100/camera.width).toFixed(5)+' '+(y+oy*factor*100/camera.height).toFixed(5)
+   })
+   for(const path of route.children)path.setAttribute('d',d)
  }
  function markers(relief,route,camera){
    const pins=relief.parentElement.querySelectorAll('.pin')
@@ -244,6 +271,7 @@
      const du=(shifts[b].x-shifts[a].x)*sx*k,dv=(shifts[b].y-shifts[a].y)*sy*k
      const origin=vx*x+vy*y
      const matrix=[1+du*vx,dv*vx,du*vy,1+dv*vy,shifts[a].x*sx-du*origin,shifts[a].y*sy-dv*origin]
+     bendRoute(route,camera)
      for(const path of route.children)path.setAttribute('transform','matrix('+matrix.join(' ')+')')
    }
    return shifts
@@ -251,47 +279,137 @@
 
  // Keep each run of type intact, but sample separate blocks as a wave passes.
  const floating=[
-   '.byCity .identity>h1','.byCity .identity>p','.near a','.areaLinks a',
-   ':is(.detail,.summary)>:is(.turn,.eyeline,h1,h2,.english,p,.tags,.actions)',
+   '#symbol','.brand','#switchPage','.inscription','.contact>*','#hint','#keys',
+   '.identity>h1','.identity>p','.cityBack','.near>*','.areaLinks a','.chart>.mapTip',
+   '.crumb>*','.heading>*','.option','#find','.result','.building h1',
+   '.detail','.preview',':is(.detail,.summary)>:is(.turn,.eyeline,h1,h2,.english,p,.tags,.actions)',
    '.preview>.illustration','.detailsBody .media','.detailsBody h3',
-   '.detail dl>div','.gamelist>div','.levels>div','.related a'
+   '.detail dl>div','.gamelist>div','.levels>div','.related a',
+   'dialog[open]','.dialogbar','.letter>*','.playRow','#tracks button','#progress','#sheet'
  ].join(',')
- function carryContent(now){
-   if(noMotion.matches){
-     main.querySelectorAll('.pin,'+floating).forEach(el=>{
-       el.style.removeProperty('translate')
-       offsets.delete(el)
-     })
-     main.querySelectorAll('.path path').forEach(path=>path.removeAttribute('transform'))
-     return
+ const tilts=new WeakMap()
+ const planes='.illustration,#sheetStage'
+ function clearMotion(){
+   for(const el of document.querySelectorAll('.pin,dialog,.liquidCount,#terrain,'+floating)){
+     if(!offsets.has(el))continue
+     for(const name of ['translate','--drift','--bob-x','--bob-y','--bob-r','--bob-b'])el.style.removeProperty(name)
+     offsets.delete(el)
    }
+   for(const route of main.querySelectorAll('.path')){
+     const base=routes.get(route.firstElementChild)
+     for(const path of route.children){
+       path.removeAttribute('transform')
+       if(base)path.setAttribute('d',base.d)
+     }
+   }
+   for(const plane of document.querySelectorAll('.artPlane,#sheet')){
+     tilts.delete(plane)
+     for(const key of ['transform','--light-x','--light-y','--shine'])plane.style.removeProperty(key)
+   }
+ }
+ // The untransformed crop or sheet stage defines the interaction rectangle.
+ // Normalise against the actual image inside object-fit letterboxing.
+ function tiltImages(now,scope){
+   const dt=limit(now-lastFrame,90)
+   for(const stage of scope.querySelectorAll(planes)){
+     const sheet=stage.id==='sheetStage'
+     const plane=stage.firstElementChild
+     const zoomed=sheet&&stage.parentElement.classList.contains('large')
+     const r=stage.getBoundingClientRect()
+     const state=tilts.get(plane)||{x:0,y:0}
+     let aimX=0,aimY=0
+     if(contact&&r.width&&r.height&&(!sheet||plane.naturalWidth)){
+       const fit=sheet?Math.min(r.width/plane.naturalWidth,r.height/plane.naturalHeight):1
+       const w=sheet?fit*plane.naturalWidth:r.width,h=sheet?fit*plane.naturalHeight:r.height
+       const u=(contact.x-r.left-r.width/2)*2/w
+       const v=(contact.y-r.top-r.height/2)*2/h
+       const clip=sheet?stage.parentElement.getBoundingClientRect():r
+       const inside=contact.x>=clip.left&&contact.x<=clip.right&&contact.y>=clip.top&&contact.y<=clip.bottom
+       // Ease into the preview near its edge instead of snapping to a full tilt.
+       const dx=Math.max(0,Math.abs(u)-1)*w/2,dy=Math.max(0,Math.abs(v)-1)*h/2
+       const reach=limit(1-Math.hypot(dx,dy)/96)
+       const proximity=reach*reach*(3-2*reach)
+       const finger=contact.kind==='touch'
+       const power=finger?(touching&&inside ? .7 : 0):sheet?Number(inside):proximity
+       aimX=Math.max(-1,Math.min(1,u))*power
+       aimY=Math.max(-1,Math.min(1,v))*power
+     }
+     const follow=1-exp(-dt/(aimX||aimY?94:158))
+     state.x+=(aimX-state.x)*follow
+     state.y+=(aimY-state.y)*follow
+     const strength=Math.hypot(state.x,state.y)
+     if(strength<.004&&!aimX&&!aimY){
+       if(tilts.delete(plane)){
+         plane.style.removeProperty('transform')
+         plane.style.removeProperty('--shine')
+       }
+       continue
+     }
+     tilts.set(plane,state)
+     const angle=zoomed ? .24:sheet?1.35:2.65
+     const depth=Math.max(950,r.width*1.85)
+     const scale=sheet?1-Math.min(strength,1)*(zoomed ? .003:.014):1
+     plane.style.transform='perspective('+depth.toFixed(1)+'px) rotateX('+(-state.y*angle).toFixed(3)+'deg) rotateY('+(state.x*angle).toFixed(3)+'deg) scale('+scale.toFixed(4)+')'
+     if(!sheet){
+       plane.style.setProperty('--light-x',((state.x+1)*50).toFixed(1)+'%')
+       plane.style.setProperty('--light-y',((state.y+1)*50).toFixed(1)+'%')
+       plane.style.setProperty('--shine',(.09*limit(strength)).toFixed(3))
+     }
+   }
+ }
+ // Select the most disturbed part of a visible block. Use a damped translation
+ // so glyphs remain legible and large panels can't amplify their children's motion.
+ function carryContent(now){
+   if(noMotion.matches){clearMotion();return}
+   const modal=document.querySelector('dialog[open]')
    const next=[]
-   const follow=1-exp(-limit(now-lastFrame,90)/53)
-   for(const el of main.querySelectorAll(floating)){
+   const follow=1-exp(-limit(now-lastFrame,90)/62)
+   const nodes=entered?[...shell.querySelectorAll(floating)]:[]
+   if(gate.isConnected)nodes.push(gate.querySelector('.liquidCount'))
+   if(entered&&!document.body.classList.contains('mapOpen'))nodes.push(document.getElementById('terrain'))
+   if(modal)nodes.push(modal,...modal.querySelectorAll(floating))
+   for(const el of nodes){
      const r=el.getBoundingClientRect()
-     if(!r.width||r.bottom<0||r.top>height)continue
+     if(!r.width||r.bottom<0||r.top>height||r.right<0||r.left>width)continue
      const old=offsets.get(el)||{x:0,y:0}
-     const left=r.left-old.x,top=r.top-old.y
-     // Anchor near the start of the text. On wide rows favour the part of
-     // the row currently being touched or crossed by a crest.
-     sample(left+Math.min(80,r.width*.45),top+r.height*.5)
+     const frame=el.matches('.detail,.preview,dialog,#terrain')
+     const nested=!frame&&el.closest('.detail,.preview,dialog')
+     const fixed=el.matches('.option')
+     const left=r.left-(fixed?0:old.x),top=r.top-(fixed?0:old.y)
+     const x0=Math.max(0,left),y0=Math.max(0,top)
+     const w=Math.min(width,left+r.width)-x0,h=Math.min(height,top+r.height)-y0
+     sample(x0+(frame?w*.5:Math.min(80,w*.5)),y0+h*.5)
      let mx=ox,my=oy,best=energy
      if(trail.length||waves.length){
-       const nx=Math.ceil(r.width/30),ny=Math.ceil(r.height/30)
+       const nx=Math.ceil(w/24),ny=Math.ceil(h/24)
+       let sum=0,vx=0,vy=0
        for(let j=0;j<ny;j++){
          for(let i=0;i<nx;i++){
-           sample(left+(i+.5)*r.width/nx,top+(j+.5)*r.height/ny)
-           if(energy>best){mx=ox;my=oy;best=energy}
+           sample(x0+(i+.5)*w/nx,y0+(j+.5)*h/ny)
+           if(energy<.02)continue
+           const weight=energy*energy
+           sum+=weight
+           vx+=weight*ox
+           vy+=weight*oy
+           best=Math.max(best,energy)
          }
        }
+       // Average simultaneous wave fronts so adjacent samples cannot swap
+       // the winning direction and make a long line of text flicker.
+       if(sum){
+         const mix=limit(best*2.4)
+         mx+=(vx/sum-mx)*mix
+         my+=(vy/sum-my)*mix
+       }
      }
-     const gain=.21+.24*best
-     const k=Math.min(gain,2.5/(Math.hypot(mx,my)||1))
+     const gain=frame ? .087+.14*best:.18+.26*best
+     const cap=frame ? .85:nested?1.65:2.5
+     const k=Math.min(gain,cap/(Math.hypot(mx,my)||1))
      next.push([el,old.x+(mx*k-old.x)*follow,old.y+(my*k-old.y)*follow])
    }
+   tiltImages(now,modal||main)
    for(const entry of next)move(...entry)
  }
-
  const chart=document.createElement('canvas'),ink=chart.getContext('2d')
  chart.setAttribute('aria-hidden','true')
  function refractMap(t){
@@ -473,7 +591,6 @@
      stream(t,3,(1-fade)*.42,true)
      stream(t,4,(1-fade)*.52,true)
      refractMap(t)
-     carryContent(now)
    }
    const count=width<660?155:stars.length
    for(let i=0;i<count;i++){
@@ -638,7 +755,7 @@
    lensImage.setAttribute('href',c.toDataURL())
  }
  makeLens()
- const controls='button:not(#gate),a:not(.pin),.pin .plate,.pin i,summary'
+ const controls='button:not(#gate,.illustration),a:not(.pin),.pin .plate,.pin i,summary'
  function attribute(node,name,value){
    if(node.getAttribute(name)!==String(value))node.setAttribute(name,value)
  }
@@ -754,9 +871,36 @@
      surface.restore()
    }
  }
+ // Flexible rules share the same optical samples as the text on either side.
+ function rules(){
+   const visible=entered&&!shell.inert&&!noMotion.matches&&!document.querySelector('dialog[open]')
+   document.body.classList.toggle('surfaceRules',visible)
+   if(!visible||document.body.classList.contains('construction'))return
+   for(const el of shell.querySelectorAll('header,footer,.detailsBody')){
+     const r=el.getBoundingClientRect()
+     const y=el.matches('header')?r.bottom-.5:r.top+.5
+     if(!r.width||y< -4||y>height+4)continue
+     const stops=Math.ceil(r.width/14)
+     const line=surface.createLinearGradient(r.left,0,r.right,0)
+     surface.beginPath()
+     for(let i=0;i<=stops;i++){
+       const t=i/stops,x=r.left+r.width*t
+       sample(x,y)
+       const lift=oy*(.21+.29*energy)
+       const a=limit(.22+.43*energy+(el.tagName==='DIV'?0:.63*limit(1-t*8)))
+       line.addColorStop(t,'rgba(154,245,236,'+a.toFixed(3)+')')
+       surface.lineTo(x,y+lift)
+     }
+     surface.strokeStyle=line
+     surface.globalAlpha=1
+     surface.lineWidth=1
+     surface.stroke()
+   }
+ }
  function wake(now){
    if(!surface)return
    surface.clearRect(0,0,width,height)
+   rules()
    reflections(now)
    if(noMotion.matches)return
    if(trail.length||waves.length){
@@ -777,6 +921,7 @@
    const idle=entered&&time-departure>1000&&!waves.length&&!trail.length
    if(time-lastFrame>=(idle?32:15)||noMotion.matches){
      paint(time)
+     carryContent(time)
      wake(time)
      lastFrame=time
    }

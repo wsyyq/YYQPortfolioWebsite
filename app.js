@@ -173,7 +173,7 @@ function category(s){
 function art(item){
  if(!item.page)return ''
  const [x,y,w,h]=item.crop
- return `<button class="illustration" data-view="${item.page}" aria-label="放大查看作品原页"><img src="art/${item.page}.webp" alt="${item.title} 项目画面" style="width:${50000/w}%;left:-${x/w*100}%;top:${(1-h/w*2.6)*50-y/w*260}%">${depth===1?'<span>'+icon('expand')+' 作品原页</span>':''}</button>`
+ return `<button class="illustration" data-view="${item.page}" aria-label="放大查看作品原页"><span class="artPlane"><img src="art/${item.page}.webp" alt="${item.title} 项目画面" style="width:${50000/w}%;left:-${x/w*100}%;top:${(1-h/w*2.6)*50-y/w*260}%">${depth===1?'<span class="expandHint">'+icon('expand')+' 作品原页</span>':''}</span></button>`
 }
 function preview(item){
  const name=item.company||item.en

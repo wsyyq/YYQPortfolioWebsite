@@ -229,11 +229,19 @@ async function check() {
       return [r.x,r.y]
     }))
     const pins='.pin,.pin span'
+    const homeMotion=['#symbol','.inscription','.identity h1','.identity p','#hint','#keys']
+    const beforeDrift=await p.evaluate(list=>list.map(sel=>document.querySelector(sel).style.translate),homeMotion)
+    const routeD=await main.locator('.path path').first().getAttribute('d')
     const anchors=await positions(pins)
     assert.equal(anchors.length,10)
     const first=await landFrame()
     await p.waitForTimeout(180)
     assert.notEqual(await landFrame(),first,'Dot field must move')
+    assert.notEqual(await main.locator('.path path').first().getAttribute('d'),routeD)
+    assert.ok(await p.evaluate(([list,before])=>list.every((sel,i)=>{
+      const el=document.querySelector(sel)
+      return !el.getBoundingClientRect().width||el.style.translate!==before[i]
+    }),[homeMotion,beforeDrift]))
     const hasWaves=()=>p.evaluate(()=>{
       const layer=document.querySelector('#ripples')
       const x=layer.width/2,y=layer.height/2
@@ -271,8 +279,28 @@ async function check() {
       Number(document.querySelector('#meniscus feDisplacementMap').getAttribute('scale'))>6)
     assert.ok((await firstRow.evaluate(el=>getComputedStyle(el,'::before').filter)).includes('meniscus'))
     assert.deepEqual(await firstRow.boundingBox(),before)
+    assert.ok(await firstRow.evaluate(el=>el.style.getPropertyValue('--drift')&&getComputedStyle(el,'::before').translate!=='none'))
     await p.mouse.move(3,3)
     await p.locator('.immersed').waitFor({state:'detached'})
+    async function checkTilt(stage,art){
+      const el=p.locator(stage)
+      await el.scrollIntoViewIfNeeded()
+      const r=await el.boundingBox()
+      for(const f of [.25,.75]){
+        await p.mouse.move(r.x+f*r.width,r.y+f*r.height,{steps:4})
+        await p.waitForFunction(([sel,sign])=>{
+          const node=document.querySelector(sel)
+          const matrix=new DOMMatrix(getComputedStyle(node).transform)
+          return matrix.m13*sign>.002&&matrix.m23*sign>.002
+        },[art,f<.5?1:-1])
+      }
+      await p.mouse.move(1,1)
+      await p.waitForFunction(sel=>!document.querySelector(sel).style.transform,art)
+    }
+    await p.evaluate(()=>location.hash='#projects')
+    await p.waitForSelector('#preview .artPlane')
+    await p.waitForTimeout(820)
+    await checkTilt('#preview .illustration','#preview .artPlane')
     await p.evaluate(()=>location.hash='#projects/1')
     await p.waitForSelector('.detail .media')
     await p.waitForTimeout(1050)
@@ -287,8 +315,19 @@ async function check() {
       const [x,y=0]=n.style.translate.split(' ').map(parseFloat)
       return Math.hypot(x,y)<=2.51
     })))
+    await checkTilt('.detail .illustration','.detail .artPlane')
+    await p.click('.detail .illustration')
+    await p.waitForSelector('#viewer[open] #sheet')
+    await checkTilt('#sheetStage','#sheet')
+    await p.keyboard.press('Escape')
+    await p.click('#music')
+    await p.waitForFunction(()=>document.querySelector('#tracks button').style.translate&&
+      document.querySelector('#jukebox').style.getPropertyValue('--bob-x'))
+    await p.keyboard.press('Escape')
     await p.emulateMedia({reducedMotion:'reduce'})
     await p.waitForFunction(()=>!document.querySelector('.detail h1').style.translate)
+    assert.equal(await p.locator('.artPlane').evaluate(el=>el.style.transform),'')
+    assert.equal(await p.locator('body.surfaceRules').count(),0)
     await p.close()
 
     // Real touch input. Native page panning must survive pointer cancellation.
@@ -320,6 +359,17 @@ async function check() {
     await phone.waitForSelector('.relief:not(.refracting)')
     await row.tap()
     await phone.waitForSelector('.library')
+    await phone.evaluate(()=>location.hash='#projects/1')
+    const picture=phone.locator('.detail .illustration')
+    await picture.scrollIntoViewIfNeeded()
+    await phone.emulateMedia({reducedMotion:'no-preference'})
+    const art=await picture.boundingBox()
+    await send('touchStart',art.x+art.width*.2,art.y+art.height*.45)
+    for(let i=1;i<=9;i++)await send('touchMove',art.x+art.width*(.2+i*.07),art.y+art.height*.45)
+    await phone.waitForFunction(()=>document.querySelector('.artPlane').style.transform.includes('perspective'))
+    await send('touchEnd')
+    await phone.waitForFunction(()=>!document.querySelector('.artPlane').style.transform)
+    assert.equal(await phone.locator('#viewer[open]').count(),0)
     assert.deepEqual(errors,[])
     console.log('PASS:',target)
   } finally { await browser.close() }
