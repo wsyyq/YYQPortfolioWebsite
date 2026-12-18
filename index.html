@@ -6,43 +6,32 @@
 <meta name="theme-color" content="#031920">
 <title>杨远秋 Zachary ｜ 游戏策划作品集</title>
 <meta name="description" content="杨远秋的游戏策划作品集。战斗 AI、关卡与系统设计，UE 和 Unity 项目，以及腾讯、杭州炎魂、网易互娱实习经历。">
-<link rel="stylesheet" href="style.css?v=tide1">
-<script defer src="content.js?v=tide1"></script>
-<script defer src="effects.js?v=tide1"></script>
-<script defer src="atlas.js?v=tide1"></script>
-<script defer src="app.js?v=tide1"></script>
-<script defer src="water.js?v=tide1"></script>
+<link rel="stylesheet" href="style.css?v=tide2">
+<script defer src="content.js?v=tide2"></script>
+<script defer src="effects.js?v=tide2"></script>
+<script defer src="atlas.js?v=tide2"></script>
+<script defer src="app.js?v=tide2"></script>
+<script defer src="water.js?v=tide2"></script>
 </head>
 <body class="waiting">
 <div class="scene" aria-hidden="true"><div id="terrain"></div><canvas id="currents"></canvas></div>
-<button id="gate" disabled aria-describedby="entryState">
- <span class="source" aria-hidden="true">
-  <svg viewBox="0 0 180 224" fill="none">
-   <defs>
-    <radialGradient id="pearl" cx=".38" cy=".67" r=".59">
-     <stop stop-color="#53fff6" stop-opacity=".72"/><stop offset=".34" stop-color="#05879e" stop-opacity=".68"/>
-     <stop offset=".64" stop-color="#022139" stop-opacity=".95"/><stop offset=".82" stop-color="#13b9bc"/><stop offset=".95" stop-color="#bafff0"/><stop offset="1" stop-color="#2abac9"/>
-    </radialGradient>
-    <linearGradient id="rim" x2=".6" y2="1"><stop stop-color="#ffffff"/><stop offset=".43" stop-color="#66fff2"/><stop offset=".68" stop-color="#b1faff" stop-opacity=".25"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
-    <linearGradient id="reflex" x2=".2" y2="1"><stop stop-color="#1deab9"/><stop offset=".64" stop-color="#018195" stop-opacity="0"/><stop offset=".95" stop-color="#bffff6"/></linearGradient>
-   </defs>
-   <path d="M90 9C85 55 26 95 26 143a64 64 0 0 0 128 0C154 95 94 55 90 9Z" fill="url(#pearl)" stroke="url(#rim)" stroke-width="2"/>
-   <path d="M90 18C85 61 30 106 32 143c8-52 72-40 90-51C107 66 95 50 90 18ZM31 155c15 73 122 55 118-17-13 59-90 10-118 17Z" fill="url(#reflex)"/>
-   <path d="M86 48C76 86 33 108 38 149c9-45 47-63 48-101Z" fill="white" opacity=".84"/>
-   <path d="M50 174Q97 219 138 162M133 103q13 20 13 34" stroke="#defffe" stroke-width="2.5" stroke-linecap="round"/>
-   <g class="spark" fill="white"><path d="M90 74l3 54 33 3-33 3-3 45-3-45-33-3 33-3z"/><circle cx="90" cy="131" r="6"/></g>
-  </svg>
- </span>
- <span class="titleFlow">No Promise to Keep</span>
- <span class="byline">杨远秋<i></i>游戏策划作品集</span>
- <span id="entryState" aria-live="polite">正在加载</span>
+<button id="gate" disabled aria-label="正在加载">
+ <span id="entryState" aria-hidden="true">001</span>
+ <svg class="liquidCount" aria-hidden="true" viewBox="-5 -8 220 122">
+  <defs><linearGradient id="waterInk" x1=".18" y1="0" x2=".42" y2="1">
+   <stop stop-color="#94f9e7"/><stop offset=".29" stop-color="white"/><stop offset=".58" stop-color="#bcfff6"/><stop offset=".88" stop-color="#f5ffff"/><stop offset="1" stop-color="#80eced"/>
+  </linearGradient></defs>
+  <g fill="url(#waterInk)" fill-rule="evenodd" stroke="#d5fff7" stroke-width=".56" stroke-linejoin="round" transform="translate(15 0) skewX(-7)">
+   <path/><path transform="translate(65 0)"/><path transform="translate(130 0)"/>
+  </g>
+ </svg>
 </button>
 <canvas id="ripples" aria-hidden="true"></canvas>
 <div id="shell" inert>
 <header>
 <div class="signature"><span id="symbol"><svg viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="32" cy="32" r="22" stroke-dasharray="29 5.56" transform="rotate(7 32 32)"/><path d="m12 12 40 40M12 52l40-40" stroke-width=".65"/></g><path d="M32 0 38 26 60 32 38 38 32 64 26 38 4 32 26 26Z"/><path fill="#05637b" d="M32 0V32L26 26ZM32 32H60L38 26ZM32 32V64L38 38ZM32 32H4L26 38Z"/><path d="m32 23 9 9-9 9-9-9Z" fill="#c8fff6"/></svg></span>
 <a href="#home" class="brand" aria-label="杨远秋作品集首页">ZACHARY</a>
-<button id="switchPage"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18l-4-4M21 17H3l4 4"/></svg><span>切换网页</span></button></div>
+<button id="switchPage"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18l-4-4M21 17H3l4 4"/></svg><span>切换新网站</span></button></div>
 <span class="inscription" lang="en">No Promise to Keep</span>
 <div class="contact">
 <button id="sound" aria-pressed="true" title="切换音效"><i></i><span>音效</span></button>

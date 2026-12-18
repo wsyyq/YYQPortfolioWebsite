@@ -93,7 +93,11 @@ function showPanel(el,markup,instant=false){
 // Whole-page navigation retains its own directional transition.
 function morph(el,markup,reverse=false){
  if(noMotion.matches||!el.firstElementChild||!el.animate){el.innerHTML=markup;return}
+ document.querySelectorAll('main.leaving').forEach(page=>page.remove())
  const old=el.cloneNode(true)
+ // Cloning does not copy a canvas bitmap. Keep the refracted coast during exit.
+ const coast=el.querySelector('.relief canvas')
+ if(coast)old.querySelector('.relief canvas').getContext('2d').drawImage(coast,0,0)
  const panel=el.querySelector('#preview')
  if(panel&&panelFades.has(panel))old.querySelector('#'+panel.id).style.opacity=getComputedStyle(panel).opacity
  old.removeAttribute('id')
@@ -104,12 +108,27 @@ function morph(el,markup,reverse=false){
  Object.assign(old.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',margin:'0',zIndex:2,pointerEvents:'none',overflow:'hidden'})
  old.classList.add('leaving')
  document.body.append(old)
- const dx=reverse?-1:1
- const out=old.animate([{opacity:.88},{opacity:0,transform:'translateX('+(-dx*16)+'px) scale(.987)'}],{duration:190,easing:'ease-out',fill:'both'})
+ const direction=reverse?-1:1
+ const out=old.animate([
+   {opacity:1,transform:'none'},
+   {opacity:0,transform:`translateY(${-direction*48}px) scale(.965)`}
+ ],{duration:285,easing:'cubic-bezier(.4,0,.55,1)',fill:'both'})
  out.onfinish=()=>old.remove()
  el.innerHTML=markup
  el.getAnimations().forEach(a=>a.cancel())
- el.animate([{opacity:0,transform:'translateX('+(dx*24)+'px)'},{opacity:1,transform:'none'}],{duration:370,easing:'cubic-bezier(.18,.7,.19,1)',fill:'backwards'})
+ const easing='cubic-bezier(.16,.8,.23,1)'
+ el.animate([
+   {opacity:0,transform:`translateY(${direction*58}px) scale(1.018)`},
+   {opacity:1,transform:'none'}
+ ],{duration:590,delay:105,easing,fill:'backwards'})
+ // Let the heading lead and the controls settle last, without changing hit areas.
+ const groups=['.heading, .identity h1, .building h1','.library, .eyeline, .identity p','.detailsBody, .preview, .menu']
+ groups.forEach((selector,i)=>el.querySelectorAll(selector).forEach(node=>{
+   node.animate([
+     {opacity:0,translate:'0 '+(direction*(12+i*6))+'px'},
+     {opacity:1,translate:'0 0'}
+   ],{duration:470,delay:120+i*55,easing,fill:'backwards'})
+ }))
 }
 
 // Keep a single stream alive across route changes. Sound effects are independent.

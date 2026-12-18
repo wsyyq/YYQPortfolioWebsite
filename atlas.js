@@ -15,10 +15,16 @@ function renderAtlas(cities){
    const cell=Math.floor(y*rows/100)*cols+Math.floor(x*cols/100)
    pixels[4*cell+3]=255
  }
+ const cells=[]
  let dots=''
  for(let y=0;y<rows;y++){
    for(let x=0;x<cols;x++){
-     if(pixels[4*(y*cols+x)+3]>=64)dots+=`M${x*step+5} ${y*step+5}h6v6h-6Z`
+     if(pixels[4*(y*cols+x)+3]<64)continue
+     dots+=`M${x*step+5} ${y*step+5}h6v6h-6Z`
+     const u=(x+.5)/cols,v=(y+.5)/rows
+     // Reduce refraction near city centres so the pins never drift off the coast.
+     const distance=Math.min(...cities.map(([cx,cy])=>Math.hypot((u-cx/100)*cols,(v-cy/100)*rows)))
+     cells.push([u,v,Math.min(1,Math.max(0,(distance-1)/4))])
    }
  }
  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1200">
@@ -27,4 +33,5 @@ function renderAtlas(cities){
  </linearGradient></defs>
  <path fill="url(#ink)" d="${dots}"/></svg>`
  document.documentElement.style.setProperty('--base-map','url("data:image/svg+xml,'+encodeURIComponent(svg)+'")')
+ return cells
 }

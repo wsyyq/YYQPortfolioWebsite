@@ -1,0 +1,4 @@
+interface:
+  display_name: "UI 设计系统"
+  short_description: "设计与优化网页和应用界面，统一颜色、排版、布局、组件和交互动效"
+  default_prompt: "请用 $ui-design-system 评估当前界面，优化信息层级、视觉设计和交互动效，并检查移动端与可访问性。"

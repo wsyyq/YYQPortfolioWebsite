@@ -535,37 +535,27 @@ dialog #ripples{width:100vw;height:100dvh}
 #gate{z-index:20;pointer-events:auto;color:#eafffc;-webkit-text-fill-color:currentColor;touch-action:manipulation}
 #gate:disabled{cursor:progress}
 #gate:focus-visible{outline-offset:-8px}
-#gate>span{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none}
-.source{bottom:56.7%;width:min(15.3vh,29vw);filter:drop-shadow(0 0 13px #28ffdb99) drop-shadow(0 0 42px #19ffdb66)}
-.source{animation:condense 1.55s cubic-bezier(.18,.68,.21,1) both}
-@keyframes condense{0%{opacity:0;transform:translate(-50%,36%) scale(.2)}100%{opacity:1;transform:translate(-50%,0) scale(1)}}
-.source svg{display:block;width:100%;height:auto;animation:floatDrop 5.4s ease-in-out infinite}
-.spark{filter:drop-shadow(0 0 6px #fff);animation:shimmer 2.7s ease-in-out infinite alternate}
-.titleFlow{top:53%;font:clamp(34px,min(8vw,9.6vh),116px)/1.22 Promise,"Segoe Script",cursive;text-shadow:0 2px 7px #001520,0 0 26px #4ceee47a}
-.byline{top:68%;font:500 clamp(14px,min(1.38vw,2.1vh),22px)/1.6 var(--display);letter-spacing:.38em;color:#cdf8f0;text-shadow:0 2px 6px #011426}
-.byline i{display:inline-block;width:5px;height:5px;background:var(--foam);transform:rotate(45deg);box-shadow:0 0 10px #72f4ff;margin:0 1.6em .21em 1.2em}
-#entryState{top:83%;display:flex;align-items:center;gap:21px;color:var(--foam);font-size:clamp(14px,1.18vw,18px);letter-spacing:.38em;padding-left:.38em;text-shadow:0 0 14px #6effd7;animation:shimmer 1.65s ease-in-out infinite alternate}
-#entryState:before,#entryState:after{content:"";height:1px;width:clamp(48px,7vw,110px);background:linear-gradient(90deg,transparent,#69eade 75%,#ecfffb)}
-#entryState:after{transform:rotate(180deg)}
-#gate:disabled #entryState:before,#gate:disabled #entryState:after{animation:charging 1.65s ease-out both}
-#gate:enabled:hover #entryState{color:white}
-@keyframes charging{from{scale:0 1}to{scale:1 1}}
-@keyframes floatDrop{50%{transform:translateY(-7%)}}
-@keyframes shimmer{from{opacity:.64}to{opacity:1}}
+#entryState{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.liquidCount{width:clamp(142px,min(27vh,39vw),305px);height:auto;pointer-events:none;overflow:visible;filter:drop-shadow(0 2px 6px #01122a) drop-shadow(0 0 18px #79ffe582)}
+.liquidCount path{animation:driftNumber 3.8s ease-in-out infinite alternate}
+.liquidCount path:nth-child(2){animation-delay:-2.5s}
+.liquidCount path:nth-child(3){animation-delay:-1.6s}
+#gate:enabled .liquidCount{animation:tidePulse 2.8s ease-in-out infinite alternate}
+@keyframes driftNumber{from{translate:0 -2px}to{translate:0 3px}}
+@keyframes tidePulse{to{filter:drop-shadow(0 2px 8px #00131e) drop-shadow(0 0 16px #77ffe7) drop-shadow(0 0 42px #5cffef85)}}
 .arriving #gate{animation:release .78s ease-in forwards}
 .arriving #shell{animation:emerge .78s ease-out backwards}
 @keyframes release{to{opacity:0;transform:scale(1.18);filter:blur(9px)}}
 @keyframes emerge{0%,27%{opacity:0;transform:scale(.982)}100%{opacity:1;transform:none}}
-@media(max-aspect-ratio:4/5){
- .titleFlow{font-size:10.3vw;top:54%}
- .byline{top:64%;letter-spacing:.22em}
- #entryState{top:80%}
+@media(max-width:395px){
+ #switchPage{padding-inline:6px;letter-spacing:.02em}
 }
-@media(max-height:420px){
- .titleFlow{font-size:9vh}.byline,#entryState{font-size:12px}
+@media(max-width:348px){
+ #switchPage .icon{display:none}
 }
-
-/* Only highlights flow across the chart. The shore and coordinates stay fixed. */
+/* The projected SVG remains the static, reduced-motion map. */
+.relief canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
+.relief.refracting:before,.relief.refracting:after{display:none}
 .relief:after{content:"";position:absolute;inset:0;transform-origin:0 0;transform:var(--camera,none);transition:transform var(--journey);mask:var(--base-map) center/100% 100% no-repeat;background:linear-gradient(118deg,transparent 35%,#62ffe841 44%,#a2ffec8c 48%,#52fcff40 51%,transparent 56%),radial-gradient(ellipse 16% 80% at 59% 25%,#52ffd35c,transparent);background-size:250% 100%;animation:mapTide 9s linear infinite}
 @keyframes mapTide{from{background-position:100% 0}to{background-position:0 0}}
 .path path+path{stroke:#ffe5a2;animation-duration:6s}

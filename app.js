@@ -43,7 +43,7 @@ function position(c,i){
 }
 const pinName=({name,short})=>`<b class="longName">${name}</b><b class="abbr" aria-hidden="true">${short}</b>`
 const orgMark=mark=>`<em class="org ${mark}"><img alt="" src="${markFiles[mark]}"></em>`
-renderAtlas(places.map(project))
+const atlasCells=renderAtlas(places.map(project))
 function cityPin(c){
  const [x,y]=project(c)
  if(c.id==='hangzhou'){
@@ -229,7 +229,7 @@ function route(){
  if($('#jukebox').open)$('#jukebox').close()
  const building=id==='construction'
  document.body.classList.toggle('construction',building)
- switchPage.querySelector('span').textContent=building?'返回作品集':'切换网页'
+ switchPage.querySelector('span').textContent=building?'返回作品集':'切换新网站'
  if(building){
    document.title='网页施工中'
    document.body.classList.remove('mapOpen')
