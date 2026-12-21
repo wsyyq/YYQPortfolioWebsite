@@ -875,7 +875,7 @@
  function rules(){
    const visible=entered&&!shell.inert&&!noMotion.matches&&!document.querySelector('dialog[open]')
    document.body.classList.toggle('surfaceRules',visible)
-   if(!visible||document.body.classList.contains('construction'))return
+   if(!visible)return
    for(const el of shell.querySelectorAll('header,footer,.detailsBody')){
      const r=el.getBoundingClientRect()
      const y=el.matches('header')?r.bottom-.5:r.top+.5
@@ -985,6 +985,17 @@
      gate.click()
    }
  })
- prepare()
+ // Returning from the archive restores the route without another loading gate.
+ const address=new URL(location.href)
+ if(address.searchParams.get('from')==='archive'){
+   address.searchParams.delete('from')
+   history.replaceState(history.state,'',address)
+   entered=true
+   departure=performance.now()-1000
+   gate.remove()
+   document.body.classList.remove('waiting')
+   shell.inert=false
+   document.dispatchEvent(new Event('enterPortfolio'))
+ }else prepare()
  resize()
 })()

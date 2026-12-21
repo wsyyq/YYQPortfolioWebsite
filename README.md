@@ -15,6 +15,10 @@ cd YYQPortfolioWebsite
 - [`$ui-design-system`](.agents/skills/ui-design-system/SKILL.md) 是随仓库保存的 UI 设计技能，包含布局、色彩、组件与动效参考。
 - 若客户端未识别技能，可直接让助手先读 `AGENTS.md` 和对应的 `SKILL.md`。新机器上的 GitHub 登录需要在本机完成。
 
+## [新版回溯档案（未完成）](archive/index.html)
+
+旧站为默认入口，左上角可双向切换。两站共用根目录 content.js、art 和 fonts。新版维护参见 [yyq-signal-archive](.agents/skills/yyq-signal-archive/SKILL.md)。
+
 ## 新版网页参考
 
 [侦探网站概念图](_references/detective-website-concepts/) 共 10 张，均为 2688 × 1536 的 PNG 原图。普通克隆即可获取，无需 Git LFS。换机后可按编号或名称调用。当前网站和离线版均不加载这些图片。

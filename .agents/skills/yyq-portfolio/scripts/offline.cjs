@@ -19,13 +19,14 @@ const code = [
   read('content.js'),
   read('atlas.js'), read('effects.js'),
   'const pageData='+JSON.stringify(gallery),
-  read('app.js').replace(/art\/marks\/[\w-]+\.(?:png|jpg)/g,embed).replace('art/${item.page}.webp','${pageData[item.page]}')
+  read('app.js').replace("location.replace('archive/index.html')","location.replace('https://wsyyq.github.io/YYQPortfolioWebsite/archive/')").replace(/art\/marks\/[\w-]+\.(?:png|jpg)/g,embed).replace('art/${item.page}.webp','${pageData[item.page]}')
     .replace("'art/'+page+'.webp'",'pageData[page]'),
   read('water.js')
 ].join('\n')
 const style = read('style.css').replace(/fonts\/[\w-]+\.woff2/g, embed)
 const licenses = ['noto','allura'].map(n=>read('fonts/'+n+'-OFL.txt')).join('\n')
 const html = read('index.html')
+  .replace('href="archive/index.html"', 'href="https://wsyyq.github.io/YYQPortfolioWebsite/archive/"')
   .replace(/data-file="([\w-]+\.ogg)"/g,(_,file)=> 'data-file="'+embed(file)+'"')
   .replace(/<link rel="stylesheet" href="style\.css[^"]*">/,()=>'<style>'+style+'</style>\n<!--\n'+licenses+'\n-->')
   .replace(/<script(?: defer)? src="(?:atlas|content|effects|app|water)\.js[^"]*"><\/script>/g,'')

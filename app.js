@@ -210,8 +210,6 @@ function pick(i,focus=false){
  }
 }
 const switchPage=$('#switchPage')
-let portfolioHash='#home'
-switchPage.onclick=()=>{location.hash=location.hash==='#construction'?portfolioHash:'#construction'}
 function route(){
  const priorDepth=depth
  const wasCity=!!city&&group===-1
@@ -228,18 +226,8 @@ function route(){
  if(viewer.open)viewer.close()
  if(mail.open)mail.close()
  if($('#jukebox').open)$('#jukebox').close()
- const building=id==='construction'
- document.body.classList.toggle('construction',building)
- switchPage.querySelector('span').textContent=building?'返回作品集':'切换新网站'
- if(building){
-   document.title='网页施工中'
-   document.body.classList.remove('mapOpen')
-   main.classList.remove('filtering')
-   morph(main,'<section class="building"><h1>网页施工中</h1></section>')
-   window.scrollTo(0,0)
-   return
- }
- portfolioHash=location.hash||'#home'
+ if(id==='construction'){location.replace('archive/index.html');return}
+ switchPage.hash=location.hash
  document.body.dataset.depth=depth
  document.body.classList.toggle('mapOpen',group===-1)
  document.title=(item?.title||city?.name||s?.title||'游戏策划作品集')+' ｜ 杨远秋 Zachary'
@@ -337,10 +325,6 @@ $('#zoom').onclick=()=>$('#zoom').textContent=$('#pagewrap').classList.toggle('l
 $('#sheet').onclick=()=>$('#zoom').click()
 window.addEventListener('keydown',e=>{
  if($('#shell').inert||document.querySelector('dialog[open]')||e.metaKey||e.altKey||e.ctrlKey)return
- if(document.body.classList.contains('construction')){
-   if(e.key==='Escape')switchPage.click()
-   return
- }
  if(e.target.matches('input')){
    if(e.key==='Enter')main.querySelector('.result')?.click()
    if(e.key==='Escape'){e.target.value='';search();e.target.blur()}
