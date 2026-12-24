@@ -595,6 +595,7 @@
 *.[wW][oO][fF][fF]2 filter=lfs diff=lfs merge=binary -text
 # Keep the small web subsets directly available to the static Pages build.
 art/studio-v2.png -filter -diff -merge -text
+art/studio-audio/*.wav -filter -diff -merge -text
 fonts/bodoni-italic.woff2 -filter -diff -merge -text
 fonts/manrope-light.woff2 -filter -diff -merge -text
 fonts/title.woff2 -filter -diff -merge -text

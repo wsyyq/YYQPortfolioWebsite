@@ -71,6 +71,8 @@ body[data-phase=summary] .sheet,body[data-phase=reward] .sheet{background:transp
 #pips i.on{box-shadow:none}
 #resolution{color:var(--gold);text-shadow:none}body[data-phase=board] #seal:enabled{text-shadow:none}
 #seal:enabled:before{background:currentColor;box-shadow:none}
+#seal:enabled:not(.complete)::before{background:#fff6;animation:none}
+#seal:enabled:not(.complete)::after{content:'＋';color:#aaa}
 #board .fresh strong,#board .fresh i,#board .fresh .mark,#meter .fresh{animation:found 1.65s ease-out both}
 #board .fresh:after{animation:foundLine 1.65s ease-out both}
 @keyframes found{0%,50%{color:var(--gold);text-shadow:0 0 18px #e9d5a844}100%{color:inherit;text-shadow:none}}

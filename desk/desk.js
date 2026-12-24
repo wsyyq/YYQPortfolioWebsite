@@ -1,6 +1,7 @@
 'use strict';
 
 const studio = createStudio(document.querySelector('#room'));
+const deskAudio = createDeskAudio();
 const screenLayer = document.querySelector('#display');
 const pages = document.querySelector('#pages');
 const screenButton = document.querySelector('#openScreen');
@@ -64,6 +65,7 @@ function message(type,data={}){
 function setView(next){
   view=next;
   document.body.dataset.view=next;
+  deskAudio.room(next==='desk'||next==='returning');
   returnButton.hidden=next!=='site';
   page.inert=next!=='site';
   pages.setAttribute('aria-hidden',String(next!=='site'));
@@ -130,8 +132,9 @@ window.addEventListener('message',e=>{
     markRoute(hash);
   }
 });
-screenButton.addEventListener('click',()=>moveCamera(1));
+screenButton.addEventListener('click',()=>{deskAudio.unlock();moveCamera(1);});
 bindDeskProps({
+  playSound:deskAudio.play,
   canInteract:()=>view==='desk'&&!animation,
   setSleep(off){
     screenOff=off;

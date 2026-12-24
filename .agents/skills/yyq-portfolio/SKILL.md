@@ -16,7 +16,7 @@ description: 维护 wsyyq/YYQPortfolioWebsite 杨远秋的游戏策划作品集�
 
 ## 修改入口
 
-- 维护 `index.html` 的深夜工作室时先读 [桌面交互](references/desk.md)。原画用同源 WebP 的低清→高清两档，慢网保留低清，禁止用线稿。用 `art/studio-v2.png` 成品坐标校准 `desk/scene.js` 和 `desk/style.css`，不要恢复旧过程模型或加载 logos.js。`desk/desk.js` 管四角投影和页面生命周期，`desk/bridge.js` 管新旧站通信。默认嵌入 `archive/index.html`；旧站独立入口为 `portfolio.html`。拉远镜头复用同一个 iframe，只有切站才重建。用 `node desk/serve.cjs` 预览，验证嵌入被拒绝时的独立入口。
+- 维护 `index.html` 的深夜工作室时先读 [桌面交互](references/desk.md)。原画用同源 WebP 的低清→高清两档，慢网保留低清，禁止用线稿。用 `art/studio-v2.png` 成品坐标校准 `desk/scene.js` 和 `desk/style.css`，不要恢复旧过程模型或加载 logos.js。`desk/desk.js` 管四角投影和页面生命周期，`desk/bridge.js` 管新旧站通信。默认嵌入 `archive/index.html`；旧站独立入口为 `portfolio.html`。桌面物件使用原画局部 WebP 和多帧图，不添加可见文字反馈。拉远镜头复用同一个 iframe，只有切站才重建。用 `node desk/serve.cjs` 预览，验证嵌入被拒绝时的独立入口。
 
 - 简历与游戏：改 `content.js` 的数据，不在模板里复制内容。核对首页摘要、城市、二级列表、详情、搜索与页脚是否同步；按用户提供的事实写，不推测职责、在职状态或新学校。只做要求的修改，特别是「改标题」不等于重写正文。游戏移类按完整标题比对增删前后的多重集，保持端游与手游分开。
 - 入口与导航：`app.js` 管哈希路由、地图坐标、菜单、搜索和键鼠；`effects.js` 管原地淡出、整页过渡及声音；`water.js` 管手写数字入场、光丝、水面折射、点阵与城市标记的联动、分块文字和框线浮动、作品图透视、鼠标与触摸划水、按钮鱼眼与反光；`style.css` 管布局与光效；`portfolio.html` 管旧站加载顺序和弹窗。无构建步骤，路径相对仓库根，需兼容 Pages 子目录及离线文件。

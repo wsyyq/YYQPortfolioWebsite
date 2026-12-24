@@ -18,41 +18,20 @@ button{font:inherit;cursor:pointer}
 @keyframes rainFall{to{background-position:-210px 98px,-301px 145px}}
 body:not([data-view=desk]) .windowRain{animation-play-state:paused}
 #propArt,#propTargets{position:absolute;inset:0}
+#propArt{display:block;width:100%;height:100%;pointer-events:none}
+#room:is([data-art=loading],[data-art=unavailable]) #propArt{visibility:hidden}
 .prop{position:absolute;background:transparent;border:0;border-radius:18px;color:#fff;pointer-events:auto}
-.prop:is(:hover,:focus-visible){background:#fff1;box-shadow:0 0 18px #daf3ff20}
+.prop:focus-visible{outline:1px dashed #ffffff95;outline-offset:1px}
 .prop.cup{left:18%;top:44%;width:10.2%;height:16.3%}
 .prop.pad{left:7.6%;top:59.1%;width:19%;height:12.6%}
 .prop.book{left:12%;top:71.6%;width:38%;height:23.4%;clip-path:polygon(7% 0,100% 1%,98% 100%,0 98%,7% 62%,0 14%)}
 .prop.keyboard{left:30.8%;top:56.4%;width:27.4%;height:6%}
 .prop.mouse{left:68.6%;top:63.1%;width:10.2%;height:11.5%;border-radius:48%}
 body:not([data-view=desk]) #propTargets{display:none}
-.cupSurface{position:absolute;left:21.05%;top:44.45%;width:6.7%;height:2.25%;clip-path:ellipse(50% 50% at 50% 50%)}
-.cupSurface i{display:block;width:100%;height:100%;border-radius:50%;background:#1b1716;box-shadow:inset 0 2px #ae826c,0 -3px 0 #9a7963;transform:translateY(calc(var(--sips,0) * 6px));transition:transform .55s ease;opacity:0}
-[data-sips] .cupSurface i{opacity:1}
-.padPress,.keyPress{display:none;position:absolute;border-radius:100%;width:20px;height:14px;background:#101218d9;box-shadow:inset 0 3px 4px #000,0 0 5px #a5d1f295;color:#d8ebf4;text-align:center;font:12px/14px system-ui}
-.padPress[data-key]{display:block;left:var(--button-x);top:var(--button-y);animation:buttonPress .57s ease both}
-.padPress::after{content:attr(data-key)}
-.keyPress{left:42%;top:56.6%;width:23px;height:13px;border-radius:2px}
-.keyPress.struck{display:block;animation:buttonPress .48s ease both}
-@keyframes buttonPress{0%{opacity:1;transform:scale(.87)}65%{opacity:1}100%{opacity:0;transform:scale(1)}}
-.turnedPage,.turnLeaf{position:absolute;left:26%;top:71.65%;width:24%;height:22.8%;clip-path:polygon(19% 1%,100% 0,97% 100%,0 98%);background:repeating-linear-gradient(0deg,transparent 0 27px,#4f372b40 28px,transparent 29px),linear-gradient(109deg,#80664f,#b89a7f 41%,#a9876b);visibility:hidden}
-.turnedPage span{position:absolute;left:29%;top:6%;font:italic 39px Georgia,serif;color:#492e23;transform:skew(-13deg) rotate(-3deg)}
-[data-page=zachary] .turnedPage{visibility:visible}
-.turnLeaf{transform-origin:17% 35%;background:linear-gradient(105deg,#4e3a2e,#c1a085 32%,#790f00 140%)}
-.turnLeaf.turning{visibility:visible;animation:turnSheet .66s cubic-bezier(.55,.1,.5,1) both}
-.turnLeaf.reverse{animation-direction:reverse}
-@keyframes turnSheet{0%{opacity:0;transform:perspective(430px) rotateY(0)}18%{opacity:1}72%{opacity:1}100%{opacity:0;transform:perspective(430px) rotateY(-155deg)}}
 #screenSleep{display:none;position:absolute;inset:0;z-index:4;background:#030405}
 body[data-screen=off] #screenSleep{display:block}
 body[data-screen=off] :is(#pages,#openScreen,#openDirect){visibility:hidden}
-#propShortcuts{display:none}
-#propStatus{position:fixed;right:18px;bottom:64px;color:#f3ecde;background:#130e0bc9;padding:6px 11px;font:12px system-ui;pointer-events:none}
-#propStatus:empty,body:not([data-view=desk]) #propStatus{display:none}
-@media(max-width:860px),(max-height:550px){
- body[data-view=desk] #propShortcuts{display:flex;justify-content:center;gap:2px;position:fixed;inset:auto 0 max(4px,env(safe-area-inset-bottom));z-index:5}
- #propShortcuts button{min-width:44px;min-height:44px;border:1px solid #cabfac45;border-radius:3px;background:#110e0ddc;color:#e6dccd;font-size:12px}
-}
-@media(prefers-reduced-motion:reduce){.windowRain,.turnLeaf.turning,.padPress[data-key],.keyPress.struck{animation:none}.turnLeaf.turning{visibility:hidden}.cupSurface i{transition:none}}
+@media(prefers-reduced-motion:reduce){.windowRain{animation:none}}
 .deskLight{position:absolute;inset:54% 36% 29% 25%;background:radial-gradient(ellipse at center,#e2f2ff32,transparent 69%);mix-blend-mode:screen;opacity:.22;transition:opacity .4s}
 body:has(#openScreen:is(:hover,:focus-visible)) .deskLight{opacity:.95}
 body[data-view=site] #room{visibility:hidden}

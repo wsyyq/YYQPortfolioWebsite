@@ -84,9 +84,14 @@ function show(name){
  $('meter').hidden=$('back').hidden=name==='gate';$('folio').hidden=name!=='gate'
  $('percent').textContent=Math.round(done.size/sections.length*100)+'%'
  $('pips').innerHTML=sections.map(s=>'<i class="'+(done.has(s.id)?'on':'')+'"></i>').join('')
- $('seal').disabled=name!=='board'||done.size!==sections.length
- $('seal').title=$('seal').disabled?'':'查看个人总结'
- $('seal').setAttribute('aria-label',$('seal').disabled?'线索':'线索，查看个人总结')
+ const complete=done.size===sections.length,seal=$('seal')
+ seal.disabled=complete?name!=='board':!['board','flight','summary'].includes(name)
+ seal.classList.toggle('complete',complete)
+ seal.title=seal.disabled?'':complete?'查看个人总结':'洞悉真相'
+ seal.setAttribute('aria-label',seal.disabled?'线索':'线索，'+seal.title)
+ seal.setAttribute('aria-controls',complete?'reward':'panel')
+ if(complete)seal.removeAttribute('aria-haspopup')
+ else seal.setAttribute('aria-haspopup','dialog')
  $('hint').textContent=''
  if(name==='board')layout()
 }
@@ -188,7 +193,23 @@ async function openReward(first){
  busy=false
  $('again').focus({preventScroll:true})
 }
-$('seal').onclick=()=>{if(!busy)openReward(false)}
+$('seal').onclick=()=>{
+ if(busy||$('panel').open)return
+ if(done.size===sections.length){openReward(false);return}
+ panel('SIGNAL ARCHIVE','<h2>洞悉真相</h2><p>一次揭示全部线索并查看个人总结。返回后仍可逐条重看。</p><button class="row" type="button" id="revealAll">洞悉真相 <b aria-hidden="true">↗</b></button>')
+ $('revealAll').onclick=()=>{
+   $('revealAll').disabled=true
+   closeLayer(async()=>{
+     if(['flight','summary'].includes(state.phase))await rewind(false)
+     if(state.phase!=='board')return
+     selected=-1;state.focus=0
+     sections.forEach(s=>done.add(s.id))
+     show('board')
+     sound.cue('found')
+     await openReward(false)
+   })
+ }
+}
 $('again').onclick=()=>back()
 Promise.all([document.fonts.ready,new Promise(r=>setTimeout(r,680))]).then(()=>{
  state.ready=true;$('signature').disabled=$('start').disabled=$('eye').disabled=false
@@ -462,7 +483,7 @@ function panel(title,html){
  if(!modal.open)modal.showModal()
  modal.scrollTop=0;panelMotion(1)
 }
-function closeLayer(){
+function closeLayer(after){
  const modal=$('panel')
  if(!modal.open||modal.dataset.closing)return
  modal.dataset.closing='1';sound.cue('return')
@@ -476,6 +497,7 @@ function closeLayer(){
      document.querySelector('main').style.opacity='.22'
    }else{
      modal.close();modal.style.removeProperty('transform');document.querySelector('main').style.opacity=''
+     if(typeof after==='function')after()
    }
  })
 }

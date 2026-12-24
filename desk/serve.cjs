@@ -9,7 +9,7 @@ if(!Number.isInteger(port)||port<1||port>65535)throw Error('Invalid preview port
 const types={
   '.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8',
   '.css':'text/css; charset=utf-8','.webp':'image/webp','.png':'image/png',
-  '.jpg':'image/jpeg','.ogg':'audio/ogg','.woff2':'font/woff2'
+  '.jpg':'image/jpeg','.ogg':'audio/ogg','.wav':'audio/wav','.woff2':'font/woff2'
 };
 
 createServer(async(req,res)=>{
@@ -31,7 +31,7 @@ createServer(async(req,res)=>{
     const {size}=await fs.promises.stat(file);
     const headers={'Content-Type':type,'Cache-Control':'no-store'};
     if(req.method==='HEAD'){res.writeHead(200,{...headers,'Content-Length':size}).end();return;}
-    const audio=type==='audio/ogg';
+    const audio=type.startsWith('audio/');
     if(audio)headers['Accept-Ranges']='bytes';
     const range=audio&&/^bytes=(\d+)-(\d*)$/.exec(req.headers.range||'');
     let start=0,end=size-1,status=200;

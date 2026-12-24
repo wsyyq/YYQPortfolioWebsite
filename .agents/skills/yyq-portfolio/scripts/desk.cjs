@@ -29,6 +29,7 @@ async function check(){
       page.on('pageerror',err=>{errors.push(err.message);console.error(err.message)});
       const classic=new URL(entry);classic.searchParams.set('site','portfolio');classic.hash='projects/2';
       await page.goto(classic.href);
+      assert.equal(await page.locator('#propShortcuts').count(),0);
       const display=page.locator('#display');
       const dock=page.locator('#showDesk');
       const screen=page.frameLocator('iframe');
@@ -133,21 +134,38 @@ async function check(){
       await page.close();
     }
     const fallback=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce',offline:entry.startsWith('file:')});
+    await fallback.addInitScript(()=>{
+      window.studioPlays=[];
+      const play=HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play=function(){
+        if(this.src.includes('/art/studio-audio/'))window.studioPlays.push(this);
+        return play.apply(this,arguments);
+      };
+    });
     await fallback.route('**/art/studio-full.webp*',route=>route.abort());
     await fallback.goto(entry);
     await fallback.locator('#room[data-art="preview"] .studioPhoto').waitFor();
     assert.equal(await fallback.locator('.studioPhoto').evaluate(el=>el.naturalWidth),688);
     assert.equal(await fallback.locator('.studioDraft').count(),0);
     await fallback.frameLocator('iframe').locator('#eye:enabled').waitFor();
+    await fallback.waitForSelector('#room[data-presses=ready][data-book=ready]');
+    assert.equal(await fallback.locator('#propStatus').count(),0);
     const prop=name=>fallback.locator('#propTargets [data-prop="'+name+'"]');
     for(let i=0;i<4;i++)await prop('cup').click();
     assert.equal(await fallback.locator('#room').getAttribute('data-sips'),'3');
+    assert.equal(await fallback.evaluate(()=>studioPlays.filter(audio=>audio.src.endsWith('/cup.wav')).length),3);
     for(const key of ['X','Y','A','B','X']){
       await prop('pad').click();
-      assert.equal(await fallback.locator('.padPress').getAttribute('data-key'),key);
+      assert.equal(await fallback.locator('#room').getAttribute('data-pad-key'),key);
     }
+    await fallback.emulateMedia({reducedMotion:'no-preference'});
     await prop('book').click();
+    await fallback.waitForFunction(()=>{
+      const n=Number(document.querySelector('#room').dataset.bookFrame);
+      return n>=3&&n<=10;
+    });
     await fallback.waitForSelector('#room[data-page=zachary]');
+    await fallback.emulateMedia({reducedMotion:'reduce'});
     await prop('book').click();
     await fallback.waitForSelector('#room[data-page=gamedesign]');
     await prop('keyboard').click();
@@ -161,8 +179,17 @@ async function check(){
     await fallback.locator('#screenSleep').waitFor({state:'hidden'});
     await prop('mouse').click();
     await fallback.locator('#showDesk').waitFor();
+    await fallback.waitForFunction(()=>{
+      const expected=['cup','pad','book','keyboard','mouse','rain'];
+      return expected.every(name=>studioPlays.some(a=>a.src.endsWith('/'+name+'.wav')&&a.duration>0&&!a.error));
+    });
+    await fallback.waitForFunction(()=>studioPlays.find(a=>a.src.endsWith('/rain.wav'))?.paused);
     await fallback.locator('#showDesk').click();
     await fallback.locator('#openScreen:enabled').waitFor();
+    const mousePlays=await fallback.evaluate(()=>studioPlays.filter(a=>a.src.endsWith('/mouse.wav')).length);
+    await fallback.locator('#openScreen').click();
+    await fallback.locator('#showDesk').waitFor();
+    assert.equal(await fallback.evaluate(()=>studioPlays.filter(a=>a.src.endsWith('/mouse.wav')).length),mousePlays);
     await fallback.close();
     if(entry.startsWith('http:')){
       const restricted=await browser.newPage();
