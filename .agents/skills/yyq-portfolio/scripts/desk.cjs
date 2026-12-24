@@ -13,7 +13,8 @@ async function check(){
     await start.waitForSelector('#display[data-frame="ready"]');
     assert.equal(await start.locator('iframe').getAttribute('title'),'回溯档案');
     const home=start.frameLocator('iframe').locator('#eye:enabled');
-    assert.match(await start.locator('.plate').evaluate(el=>getComputedStyle(el).backgroundImage),/studio-v2\.png/);
+    await start.locator('#room[data-art="photo"] .studioPhoto').waitFor();
+    assert.equal(await start.locator('.studioPhoto').evaluate(el=>el.naturalWidth),1672);
     const ratio=(await start.locator('#display').boundingBox()).width/1440;
     assert(ratio>.38&&ratio<.42,'Desktop projection should occupy approximately 40%');
     await home.waitFor();
@@ -31,6 +32,20 @@ async function check(){
       const display=page.locator('#display');
       const dock=page.locator('#showDesk');
       const screen=page.frameLocator('iframe');
+      const enterOldSite=async()=>{
+        const gate=screen.locator('#gate');
+        await gate.waitFor();
+        assert.equal(await screen.locator('#shell').evaluate(el=>el.inert),true);
+        const child=page.frames().find(f=>new URL(f.url()).pathname.endsWith('/portfolio.html'));
+        await child.waitForFunction(()=>{
+          const count=Number(document.querySelector('#entryState')?.textContent);
+          return count>1&&count<100;
+        });
+        await screen.locator('#gate:enabled').waitFor();
+        assert.equal((await gate.innerText()).trim(),'100');
+        await gate.click();
+        await gate.waitFor({state:'detached'});
+      };
       const desk=()=>page.waitForSelector('body[data-view="desk"]',{state:'attached'});
       const inside=()=>page.waitForSelector('body[data-view="site"]',{state:'attached'});
       const snapshot=async name=>{
@@ -38,6 +53,8 @@ async function check(){
       };
       await screen.locator('.detail').waitFor({state:'attached'});
       await page.waitForSelector('#display[data-frame="ready"]');
+      await page.waitForTimeout(350);
+      assert.equal((await screen.locator('#entryState').textContent()).trim(),'001');
       assert.equal((await page.locator('body').innerText()).trim(),'');
       await page.waitForTimeout(230);
       const before=await display.evaluate(el=>getComputedStyle(el).transform);
@@ -51,6 +68,7 @@ async function check(){
       const fullscreen=await display.boundingBox();
       assert.equal(fullscreen.width,viewport.width);
       assert.equal(fullscreen.height,viewport.height);
+      await enterOldSite();
       assert.equal(await screen.locator('.detail h1').textContent(),'灵单猎人');
       const scrollPosition=await screen.locator('body').evaluate(()=>{
         window.deskProbe='portfolio state';
@@ -64,6 +82,7 @@ async function check(){
       assert.equal(await screen.locator('body').evaluate(()=>scrollY),scrollPosition);
       await page.locator('#openScreen').click();
       await inside();
+      assert.equal(await screen.locator('#gate').count(),0,'Reopening the same screen does not replay the gate');
       await screen.locator('#switchPage').click();
       await screen.locator('#eye:enabled').waitFor();
       const settleArchive=()=>screen.locator('body').evaluate(async()=>{
@@ -101,6 +120,7 @@ async function check(){
       await inside();
       assert.equal(await screen.locator('.clue.chosen strong').textContent(),title);
       await screen.locator('#classic').click();
+      await enterOldSite();
       await screen.locator('.detail').waitFor();
       assert.equal(await screen.locator('.detail h1').textContent(),'灵单猎人');
       await page.emulateMedia({reducedMotion:'reduce'});
@@ -112,6 +132,20 @@ async function check(){
       assert.deepEqual(errors,[]);
       await page.close();
     }
+    const fallback=await browser.newPage({viewport:{width:1280,height:720},reducedMotion:'reduce',offline:entry.startsWith('file:')});
+    await fallback.route('**/art/studio-v2.png',route=>route.abort());
+    await fallback.goto(entry);
+    assert.equal(await fallback.locator('#room').getAttribute('data-art'),'fallback');
+    assert.equal(await fallback.locator('.studioPhoto').evaluate(el=>el.naturalWidth),0);
+    await fallback.locator('.studioDraft').waitFor();
+    await fallback.frameLocator('iframe').locator('#eye:enabled').waitFor();
+    if(process.env.PREVIEW)await fallback.screenshot({path:path.join(process.env.PREVIEW,'studio-fallback.png')});
+    await fallback.locator('#openScreen').click();
+    await fallback.locator('#showDesk').waitFor();
+    await fallback.frameLocator('iframe').locator('#eye:enabled').waitFor();
+    await fallback.locator('#showDesk').click();
+    await fallback.locator('.studioDraft').waitFor();
+    await fallback.close();
     if(entry.startsWith('http:')){
       const restricted=await browser.newPage();
       const filter='**/archive/index.html*';
@@ -129,7 +163,7 @@ async function check(){
       await restricted.close();
       console.log('PASS: frame denied by browser, direct local page opens');
     }
-    console.log('PASS: live laptop screen, camera, both site states, route restoration, keyboard and reduced motion');
+    console.log('PASS: studio art fallback, live laptop screen, camera, numeric entry, route restoration, keyboard and reduced motion');
   }finally{await browser.close();}
 }
 check().catch(error=>{console.error(error);process.exitCode=1;});

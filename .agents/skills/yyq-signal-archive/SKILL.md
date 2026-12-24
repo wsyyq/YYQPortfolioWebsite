@@ -6,7 +6,7 @@ description: 维护杨远秋的个人网站《回溯档案》（SignalArchive）
 
 # 回溯档案
 
-维护 V4 时，先读 [美术与交互记录](references/design.md)。默认从深夜工作室进入新版。保持 YYQ 虹膜标志、字形拆线与乱码、单向穿瞳、各层可逆隧穿和亮场两侧的连续墨线。由 `archive.js` 驱动层级与播放时钟，`field.js` 负责绘制，`signal.css` 在 `style.css` 后覆盖视觉样式。不要把进退都实现为往返缩放。
+维护 V4 时，先读 [美术与交互记录](references/design.md)。默认从深夜工作室进入新版。保持眼睛左侧「Zachary」和右侧「GameDesigner」的 Bodoni Moda Italic 标题、YYQ 虹膜标志、字形拆线与乱码、单向穿瞳、各层可逆隧穿和亮场两侧的连续墨线。由 `archive.js` 驱动层级与播放时钟，`field.js` 负责绘制，`signal.css` 在 `style.css` 后覆盖视觉样式。不要把进退都实现为往返缩放。
 
 修改镜头后运行本目录 `scripts/studio-depth.cjs`（穿瞳、亮度、详情、归档与奖励）和 `scripts/studio-passage.cjs`（标志、时钟、暂停及回溯）。按设计记录一并执行基础流程和嵌入测试。
 
@@ -21,5 +21,5 @@ V1.8：对照腾讯 AI NPC、进攻型 AI 策划案和两项 COD23 拆解。入�
 1. 修改履历时先核对用户提供的资料。改 content.js，并同步 archive.js 中的短标签、问题、时间排序、关联作品和最终档案；避免错位引用。素材只用获准的本地文件。仅将可信静态文本写入 HTML，外来数据用 textContent。
 2. 修改美术或动作时依据设计记录中的坐标和分层，自绘网膜与虹膜。只用黑白线流串联信息、控件和转场；不要恢复实体卡、镜面碎片或锁定整数站点。音效与音乐独立合成。跨页面切换复用一套纵深参数。不要把静态参考截图直接铺作背景。
 3. 使用经典脚本、相对路径、零运行时依赖，双击 archive/index.html 验证。开发机有 Playwright 和 Edge 时从站点根运行 node .agents/skills/yyq-signal-archive/scripts/check.cjs；可用 EDGE_PATH 指定浏览器，PREVIEW 指定已存在的截图目录。测试用临时浏览器上下文，勿清理用户存档。
-4. 跨站修改时也运行 node .agents/skills/yyq-portfolio/scripts/check.cjs，检查返回原路由与入口不重播。不要提交独立版产物。
+4. 跨站修改时也运行 node .agents/skills/yyq-portfolio/scripts/check.cjs，检查切至旧站播放数字入口后恢复原路由，拉远后重新靠近同一 iframe 不重播。不要提交独立版产物。
 5. 每轮修改后同步维护本技能与设计记录中的实际行为、风险和新增验证。反馈本地入口、已验证范围和遗留限制。

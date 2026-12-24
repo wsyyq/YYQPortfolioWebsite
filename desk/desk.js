@@ -1,6 +1,6 @@
 'use strict';
 
-const studio = createStudio(document.querySelector('#studio'));
+const studio = createStudio(document.querySelector('#room'));
 const screenLayer = document.querySelector('#display');
 const pages = document.querySelector('#pages');
 const screenButton = document.querySelector('#openScreen');

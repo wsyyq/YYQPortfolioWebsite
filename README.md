@@ -21,9 +21,9 @@ node desk/serve.cjs
 - [`$ui-design-system`](.agents/skills/ui-design-system/SKILL.md) 是随仓库保存的 UI 设计技能，包含布局、色彩、组件与动效参考。
 - 若客户端未识别技能，可直接让助手先读 `AGENTS.md` 和对应的 `SKILL.md`。新机器上的 GitHub 登录需要在本机完成。
 
-## [新版回溯档案（未完成）](archive/index.html)
+## [新版回溯档案](archive/index.html)
 
-深夜工作室是默认入口，屏幕初始显示《回溯档案》。点击屏幕后穿过瞳孔，选择线索、沿时间线浏览、在亮色总结页归档。集齐六条可查看个人总结。左上角可双向切换，右下角拉远不重置页面。可通过 [旧站桌面](index.html?site=portfolio) 直接选择水面作品集。两站共用根目录 content.js、art 和 fonts。维护参见 [桌面校准](.agents/skills/yyq-portfolio/references/desk.md) 和 [yyq-signal-archive](.agents/skills/yyq-signal-archive/SKILL.md)。
+深夜工作室是默认入口，屏幕初始显示《回溯档案》。点击屏幕后穿过瞳孔，选择线索、沿时间线浏览、在亮色总结页归档。集齐六条可查看个人总结。左上角可双向切换，右下角拉远不重置页面。切至旧站时保留原栏目，并重新播放 001–100 数字入场。原画未能加载时工作室自动显示内嵌线稿。可通过 [旧站桌面](index.html?site=portfolio) 直接选择水面作品集。两站共用根目录 content.js、art 和 fonts。维护参见 [桌面校准](.agents/skills/yyq-portfolio/references/desk.md) 和 [yyq-signal-archive](.agents/skills/yyq-signal-archive/SKILL.md)。
 
 ## 新版网页参考
 

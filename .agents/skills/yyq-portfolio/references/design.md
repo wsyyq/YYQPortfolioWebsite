@@ -18,7 +18,7 @@ V4 默认从[深夜工作室](desk.md)进入[回溯档案](../../yyq-signal-arch
 ## 排版与视觉
 
 - 保持深海蓝底、青绿光流、透明菜单、斜切选区和菱形光标。无人物、无仿地形浮雕、无水印；地图用蓝色方形点阵表示陆地，海面留空，边缘淡出。地图和城市菜单只展示机构标志与岗位，不另写机构名称。完整履历保留在栏目和详情中。金色用于选中地标。地图与光效不阻挡菜单、指针和焦点。
-- 左上北辰标记为装饰，固定使用学院与工坊线稿，取消图标选择和偏好存储。旧站通过数字入口后展示水面作品集，左上「切换新网站（未完成）」同页进入 archive/index.html，携带当前哈希；旧 #construction 链接兼容跳转。新版左上「切换旧网站」使用固定相对链接返回 portfolio.html，保留哈希，water.js 消费 ?from=archive 免去重复入场。独立离线版切站需要联网。待机时保留低强度光丝与浮动粒子，点阵随水面折射产生明暗和形变，文本框边缘有水纹。标题、段落和地标轻微随波移动，保持字形清晰。尊重 prefers-reduced-motion，音效服从开关。
+- 左上北辰标记为装饰，固定使用学院与工坊线稿，取消图标选择和偏好存储。旧站通过数字入口后展示水面作品集，左上「切换新网站」同页进入 archive/index.html，携带当前哈希；旧 #construction 链接兼容跳转。新版左上「切换旧网站」使用固定相对链接返回 portfolio.html，保留哈希。切到旧站总是通过 water.js 数字入场，`from` 不绕过入场；同一 iframe 拉远再靠近时不重播。独立离线版切站需要联网。待机时保留低强度光丝与浮动粒子，点阵随水面折射产生明暗和形变，文本框边缘有水纹。标题、段落和地标轻微随波移动，保持字形清晰。尊重 prefers-reduced-motion，音效服从开关。
 - 标题和正文用本地 Noto Sans SC 子集 menu.woff2（565）、body.woff2（430），题字是 Allura 的「No Promise to Keep」，保留本地授权文件。新增汉字检查字形覆盖与系统回退，必要时从开源原字体按页面文本重新生成 WOFF2。保持手机下双行标签清晰，测试 320、390、740/741、1024、1366、1440 以及低高度窗口。
 - 地图用 Natural Earth 公共数据。需要重绘时，取 [GeoJSON](https://github.com/nvkelso/natural-earth-vector/tree/master/geojson) 的 ne_10m_land.geojson、ne_50m_rivers_lake_centerlines.geojson，在临时目录保存后运行 `node .agents/skills/yyq-portfolio/scripts/lines.cjs <陆地路径> <河流路径>`。只将输出 JSON 的 land 用于 atlas.js。renderAtlas 在 125 × 75 网格采样陆地，海岸保留完整方点，五个市中心所在格必须有点。城市按经纬度定位，不能将地标吸附到网格中心。投影和 app.js 的 project 保持一致：Web Mercator 第 7 级，列 101–110、行 51–56。无需在线瓦片或运行时请求地理数据。
 - art/marks 下 shvfs.png、zhuhai.jpg 和 yanhun.png 由用户提供；其他素材来自[华南师范大学](https://www.scnu.edu.cn/a/20150906/2.html)、[网易游戏](https://game.163.com/)、[腾讯媒体资源](https://www.tencent.com/newsroom/media-resources/logos/)。标志仅标识经历，保留比例、识别轮廓，使用 CSS 控制裁切与单色效果。替换后同时验证桌面、手机、打印大小下的辨识度和离线 HTML。

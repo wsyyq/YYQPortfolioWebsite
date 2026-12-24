@@ -1,9 +1,11 @@
 'use strict';
-function createStudio(canvas){
- const room=document.createElement('div'); room.id='room';room.setAttribute('aria-hidden','true');
- room.innerHTML='<div class="spill"></div><div class="plate"><div class="distant"></div><div class="glass"></div><div class="deskLight"></div><div class="hand"></div></div>';
- canvas.replaceWith(room);
+function createStudio(room){
  const plate=room.querySelector('.plate'), pages=document.getElementById('pages');
+ const photo=plate.querySelector('.studioPhoto');
+ const showPhoto=()=>{room.dataset.art=photo.naturalWidth?'photo':'fallback';};
+ photo.addEventListener('load',showPhoto);
+ photo.addEventListener('error',showPhoto);
+ if(photo.complete)showPhoto();
  // Final artwork, not the differently framed 1600 x 900 blockout. TL, TR, BR, BL.
  const W=1672,H=941,screen=[[531,220],[993,220],[992,512],[532,513]];
  const screenW=461,screenH=292.5,midX=762,midY=366.25;
@@ -27,8 +29,6 @@ function createStudio(canvas){
   const tx=centerX*depth-midX*sx,ty=centerY*depth-midY*sy;
   const xx=sx+centerX*skew,yx=centerY*skew;
   plate.style.transform=`matrix3d(${xx},${yx},0,${skew},0,${sy},0,0,0,0,1,0,${tx},${ty},0,${depth})`;
-  plate.style.setProperty('--pan',a);
-  plate.style.setProperty('--fade',Math.min(7,Math.max(0,(h/scale-H+8)/6))+'%');
   const view=[[0,0],[w,0],[w,h],[0,h]],fit=ramp((z-.78)/.22);
   const box=screen.map(([x,y],i)=>{
    const divisor=depth+skew*x;

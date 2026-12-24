@@ -12,9 +12,10 @@
 body:not(.paper) :is(header,footer){color:#f0efeb}
 :is(header,footer)::after{content:'';position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,#fff4,transparent 29% 71%,#fff4);pointer-events:none}
 header::after{bottom:3px}footer::after{top:3px}
-#gate h1{font-size:min(8.85vw,16.5vh);padding:0 5.2vw;line-height:1.18;letter-spacing:-.089em;mix-blend-mode:screen}
+#gate h1{font-size:min(8.85vw,16.5vh);padding:0 4.5vw;line-height:1.18;mix-blend-mode:screen}
 h1 span{position:relative;white-space:nowrap}
-h1 span:nth-child(2){font:italic 500 .94em/1.2 Bodoni,'Times New Roman',serif;letter-spacing:-.079em;margin-right:.04em}
+#gate h1 span{font:italic 500 1em/1.2 Bodoni,'Times New Roman',serif;letter-spacing:-.068em}
+#gate h1 span:last-child{font-size:min(.72em,5.4vw);margin-right:.1em}
 h1 span::after{content:attr(data-echo);position:absolute;inset:0;color:#efefef;pointer-events:none;clip-path:inset(38% 0 56%);opacity:0;animation:breakup 4.2s steps(1) infinite}
 h1 span:nth-child(2)::after{animation-delay:-2.1s}
 @keyframes breakup{0%,24%,38%,62%,100%{opacity:0}18%,58%{opacity:.62;transform:translateX(-.09em);clip-path:inset(33% 0 62%)}20%,60%{opacity:.5;transform:translateX(.08em);clip-path:inset(68% 0 28%)}22%{opacity:.72;transform:translateX(.04em);clip-path:inset(51% 0 47%)}}
@@ -74,4 +75,5 @@ body[data-phase=summary] .sheet,body[data-phase=reward] .sheet{background:transp
 @media(max-width:700px){:root{--margin:16px}#brand svg{width:42px}.indexCap,#reader{display:none}#gate h1{font-size:min(16.4vw,10dvh);padding-inline:8vw;height:63%}.signature{font-size:16px;letter-spacing:.32em}.gateTitle{bottom:4dvh}#start{margin-top:3px}#folio{font-size:11px;line-height:1.7;max-width:24vw}#guide{margin-right:30px}#percent{font-size:19px}#board .clue .mark{font-size:10px}#board .clue.chosen .mark{font-size:12px}.clue.chosen small{letter-spacing:.02em}.clue.chosen strong{letter-spacing:.04em}.heading h2{margin-top:0}.clue:not(.chosen) em{display:none}}
 @media(max-height:610px){#reader,.indexCap{display:none}.gateTitle{bottom:2dvh}#start{margin-top:0}.signature{font-size:14px;min-height:30px}#gate h1{font-size:min(8vw,13vh)}}
 @media(max-width:360px){#brand{width:32px}#brand svg{width:32px}#classic{font-size:11px}#percent{font-size:16px}#meter{left:51%}#guide{margin-right:26px}}
+@media(max-width:700px){#gate h1 span:last-child{font-size:min(.82em,11.5vw)}}
 @media(prefers-reduced-motion:reduce){#board .fresh strong{color:var(--gold)}h1 span:after{display:none}}

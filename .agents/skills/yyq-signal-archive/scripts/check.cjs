@@ -27,10 +27,15 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    assert.equal(await p.innerText('#seal'),'线索')
  }
  await p.reload();await p.waitForFunction(()=>state.ready)
+ assert.deepEqual(await p.locator('#gate h1 span').allTextContents(),['Zachary','GameDesigner'])
  await p.waitForTimeout(250);await capture('入口')
  for(const width of [320,390,740,1024,1366]){
    await p.setViewportSize({width,height:768})
    assert.ok(await p.evaluate(()=>document.querySelector('#classic').getBoundingClientRect().right<document.querySelector('nav').getBoundingClientRect().left))
+   assert.ok(await p.locator('#gate h1 span').evaluateAll(spans=>spans.every(el=>{
+     const box=el.getBoundingClientRect()
+     return box.left>=0&&box.right<=innerWidth&&getComputedStyle(el).fontFamily.startsWith('Bodoni')&&el.dataset.echo===el.textContent
+   })))
  }
  await click('#signature');await p.waitForTimeout(500);await capture('线索场')
  await fresh()

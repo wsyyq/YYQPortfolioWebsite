@@ -5,7 +5,15 @@
  const ctx=canvas.getContext('2d'), surface=water.getContext('2d')
  const {sin,cos,PI,exp}=Math, tau=PI*2
  let width,height,unit,ratio,entered=false,departure=0
- const launch=performance.now()
+ // The projected screen may already be mounted while the visitor is still at the desk.
+ const embedded=window.parent!==window&&new URLSearchParams(location.search).get('from')==='desk'
+ let launch=performance.now(), entryActive=!embedded
+ document.addEventListener('deskPresence',event=>{
+   if(entryActive||!event.detail.active)return
+   entryActive=true
+   launch=performance.now()
+   resume()
+ })
  const limit=(v,max=1)=>Math.max(0,Math.min(v,max))
  // Stable particle identities across rotations and window resizes.
  let seed=707
@@ -548,7 +556,7 @@
  }
  drawNumber(1)
  function tick(now){
-   if(!entered&&gate.disabled){
+   if(entryActive&&!entered&&gate.disabled){
      const elapsed=Math.max(0,now-launch)
      const value=noMotion.matches?100:1+Math.floor(elapsed/33)
      const next=Math.min(value,ready?100:99)
@@ -985,20 +993,7 @@
      gate.click()
    }
  })
- // Returning from the archive restores the route without another loading gate.
- const address=new URL(location.href)
- const fromDesk = address.searchParams.get('from')==='desk'
- if(fromDesk||address.searchParams.get('from')==='archive'){
-   if(!fromDesk){
-     address.searchParams.delete('from')
-     history.replaceState(history.state,'',address)
-   }
-   entered=true
-   departure=performance.now()-1000
-   gate.remove()
-   document.body.classList.remove('waiting')
-   shell.inert=false
-   if(!fromDesk)document.dispatchEvent(new Event('enterPortfolio'))
- }else prepare()
+ // Route restoration uses the hash; no query parameter may bypass the gate.
+ prepare()
  resize()
 })()
