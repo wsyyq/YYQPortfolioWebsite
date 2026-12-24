@@ -55,7 +55,7 @@ async function check(){
       await page.waitForSelector('#display[data-frame="ready"]');
       await page.waitForTimeout(350);
       assert.equal((await screen.locator('#entryState').textContent()).trim(),'001');
-      assert.equal((await page.locator('body').innerText()).trim(),'');
+      assert.equal((await display.innerText()).trim(),'');
       await page.waitForTimeout(230);
       const before=await display.evaluate(el=>getComputedStyle(el).transform);
       await page.mouse.move(8,viewport.height/2);
@@ -132,19 +132,37 @@ async function check(){
       assert.deepEqual(errors,[]);
       await page.close();
     }
-    const fallback=await browser.newPage({viewport:{width:1280,height:720},reducedMotion:'reduce',offline:entry.startsWith('file:')});
-    await fallback.route('**/art/studio-v2.png',route=>route.abort());
+    const fallback=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce',offline:entry.startsWith('file:')});
+    await fallback.route('**/art/studio-full.webp*',route=>route.abort());
     await fallback.goto(entry);
-    assert.equal(await fallback.locator('#room').getAttribute('data-art'),'fallback');
-    assert.equal(await fallback.locator('.studioPhoto').evaluate(el=>el.naturalWidth),0);
-    await fallback.locator('.studioDraft').waitFor();
+    await fallback.locator('#room[data-art="preview"] .studioPhoto').waitFor();
+    assert.equal(await fallback.locator('.studioPhoto').evaluate(el=>el.naturalWidth),688);
+    assert.equal(await fallback.locator('.studioDraft').count(),0);
     await fallback.frameLocator('iframe').locator('#eye:enabled').waitFor();
-    if(process.env.PREVIEW)await fallback.screenshot({path:path.join(process.env.PREVIEW,'studio-fallback.png')});
-    await fallback.locator('#openScreen').click();
+    const prop=name=>fallback.locator('#propTargets [data-prop="'+name+'"]');
+    for(let i=0;i<4;i++)await prop('cup').click();
+    assert.equal(await fallback.locator('#room').getAttribute('data-sips'),'3');
+    for(const key of ['X','Y','A','B','X']){
+      await prop('pad').click();
+      assert.equal(await fallback.locator('.padPress').getAttribute('data-key'),key);
+    }
+    await prop('book').click();
+    await fallback.waitForSelector('#room[data-page=zachary]');
+    await prop('book').click();
+    await fallback.waitForSelector('#room[data-page=gamedesign]');
+    await prop('keyboard').click();
+    await fallback.locator('#screenSleep').waitFor();
+    assert(await fallback.locator('#openScreen').isDisabled());
+    await prop('keyboard').click();
+    await fallback.locator('#screenSleep').waitFor({state:'hidden'});
+    await prop('keyboard').click();
+    await prop('mouse').click();
+    assert.equal(await fallback.locator('body').getAttribute('data-view'),'desk');
+    await fallback.locator('#screenSleep').waitFor({state:'hidden'});
+    await prop('mouse').click();
     await fallback.locator('#showDesk').waitFor();
-    await fallback.frameLocator('iframe').locator('#eye:enabled').waitFor();
     await fallback.locator('#showDesk').click();
-    await fallback.locator('.studioDraft').waitFor();
+    await fallback.locator('#openScreen:enabled').waitFor();
     await fallback.close();
     if(entry.startsWith('http:')){
       const restricted=await browser.newPage();
@@ -163,7 +181,7 @@ async function check(){
       await restricted.close();
       console.log('PASS: frame denied by browser, direct local page opens');
     }
-    console.log('PASS: studio art fallback, live laptop screen, camera, numeric entry, route restoration, keyboard and reduced motion');
+    console.log('PASS: low-resolution original, studio props, live laptop screen, camera, numeric entry, route restoration, keyboard and reduced motion');
   }finally{await browser.close();}
 }
 check().catch(error=>{console.error(error);process.exitCode=1;});

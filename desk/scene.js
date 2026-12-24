@@ -2,10 +2,29 @@
 function createStudio(room){
  const plate=room.querySelector('.plate'), pages=document.getElementById('pages');
  const photo=plate.querySelector('.studioPhoto');
- const showPhoto=()=>{room.dataset.art=photo.naturalWidth?'photo':'fallback';};
- photo.addEventListener('load',showPhoto);
- photo.addEventListener('error',showPhoto);
- if(photo.complete)showPhoto();
+ const connection=navigator.connection;
+ const keepPreview=connection?.saveData||/^(slow-)?2g$/.test(connection?.effectiveType||'');
+ const configure=async()=>{
+  const load=async src=>{
+   const img=new Image();
+   img.decoding='async';
+   img.src=src;
+   try{await img.decode();return img;}catch{return null;}
+  };
+  try{
+   await photo.decode();
+   room.dataset.art='preview';
+   if(keepPreview)return;
+  }catch{}
+  const next=await load('art/studio-full.webp?v=rain6')||
+    (photo.naturalWidth?null:await load('art/studio-v2.png'));
+  if(next){
+   next.className='studioPhoto';next.alt='';
+   photo.replaceWith(next);
+   room.dataset.art='photo';
+  }else if(!photo.naturalWidth)room.dataset.art='unavailable';
+ };
+ configure();
  // Final artwork, not the differently framed 1600 x 900 blockout. TL, TR, BR, BL.
  const W=1672,H=941,screen=[[531,220],[993,220],[992,512],[532,513]];
  const screenW=461,screenH=292.5,midX=762,midY=366.25;

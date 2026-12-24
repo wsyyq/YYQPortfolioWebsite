@@ -6,7 +6,7 @@ description: 维护杨远秋的个人网站《回溯档案》（SignalArchive）
 
 # 回溯档案
 
-维护 V4 时，先读 [美术与交互记录](references/design.md)。默认从深夜工作室进入新版。保持眼睛左侧「Zachary」和右侧「GameDesigner」的 Bodoni Moda Italic 标题、YYQ 虹膜标志、字形拆线与乱码、单向穿瞳、各层可逆隧穿和亮场两侧的连续墨线。由 `archive.js` 驱动层级与播放时钟，`field.js` 负责绘制，`signal.css` 在 `style.css` 后覆盖视觉样式。不要把进退都实现为往返缩放。
+维护 V4 时，先读 [美术与交互记录](references/design.md)。默认从深夜工作室进入新版。作品原页用独立详情层打开，测试资源解码、关闭后还原原详情。眼睛周围的局部乱码先有短促条带撕裂、再逐渐显现。保持眼睛左侧「Zachary」和右侧「GameDesigner」的 Bodoni Moda Italic 标题、YYQ 虹膜标志、字形拆线与乱码、单向穿瞳、各层可逆隧穿和亮场两侧的连续墨线。由 `archive.js` 驱动层级与播放时钟，`field.js` 负责绘制，`signal.css` 在 `style.css` 后覆盖视觉样式。不要把进退都实现为往返缩放。
 
 修改镜头后运行本目录 `scripts/studio-depth.cjs`（穿瞳、亮度、详情、归档与奖励）和 `scripts/studio-passage.cjs`（标志、时钟、暂停及回溯）。按设计记录一并执行基础流程和嵌入测试。
 

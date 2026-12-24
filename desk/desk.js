@@ -14,6 +14,7 @@ const peerOrigin=fileMode?'*':location.origin;
 let site=new URLSearchParams(location.search).get('site')==='portfolio'?'portfolio':'archive';
 let page,view='desk',width,height,zoom=0,parallax=0,desiredPan=0;
 let animation,frame=0,last=0,waitingForFrame;
+let screenOff=false;
 
 // Map the native iframe viewport to the four corners of the 3D screen.
 function screenMatrix(corners){
@@ -75,7 +76,7 @@ function setView(next){
   }
 }
 function moveCamera(to){
-  if(animation||(to===1&&view!=='desk')||(to===0&&view!=='site'))return;
+  if(animation||(to===1&&(view!=='desk'||screenOff))||(to===0&&view!=='site'))return;
   desiredPan=0;
   if(to===0)message('presence',{active:false});
   setView(to?'entering':'returning');
@@ -130,6 +131,18 @@ window.addEventListener('message',e=>{
   }
 });
 screenButton.addEventListener('click',()=>moveCamera(1));
+bindDeskProps({
+  canInteract:()=>view==='desk'&&!animation,
+  setSleep(off){
+    screenOff=off;
+    document.body.dataset.screen=off?'off':'on';
+    screenButton.disabled=off;
+  },
+  openArchive(){
+    if(site!=='archive'){mount('archive',location.hash);markRoute(location.hash);}
+    moveCamera(1);
+  }
+});
 returnButton.addEventListener('click',()=>moveCamera(0));
 window.addEventListener('pointermove',e=>{
   if(view!=='desk'||e.pointerType==='touch'||motion.matches)return;

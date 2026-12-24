@@ -23,7 +23,7 @@ node desk/serve.cjs
 
 ## [新版回溯档案](archive/index.html)
 
-深夜工作室是默认入口，屏幕初始显示《回溯档案》。点击屏幕后穿过瞳孔，选择线索、沿时间线浏览、在亮色总结页归档。集齐六条可查看个人总结。左上角可双向切换，右下角拉远不重置页面。切至旧站时保留原栏目，并重新播放 001–100 数字入场。原画未能加载时工作室自动显示内嵌线稿。可通过 [旧站桌面](index.html?site=portfolio) 直接选择水面作品集。两站共用根目录 content.js、art 和 fonts。维护参见 [桌面校准](.agents/skills/yyq-portfolio/references/desk.md) 和 [yyq-signal-archive](.agents/skills/yyq-signal-archive/SKILL.md)。
+深夜工作室是默认入口，屏幕初始显示《回溯档案》。点击屏幕后穿过瞳孔，选择线索、沿时间线浏览、在亮色总结页归档。集齐六条可查看个人总结。左上角可双向切换，右下角拉远不重置页面。切至旧站时保留原栏目，并重新播放 001–100 数字入场。工作室先显示轻量原画，高清准备好后切换，慢网仍显示同一张原画。点击水杯、手柄、书页、键盘和鼠标可以操作场景物件。可通过 [旧站桌面](index.html?site=portfolio) 直接选择水面作品集。两站共用根目录 content.js、art 和 fonts。维护参见 [桌面校准](.agents/skills/yyq-portfolio/references/desk.md) 和 [yyq-signal-archive](.agents/skills/yyq-signal-archive/SKILL.md)。
 
 ## 新版网页参考
 

@@ -7,51 +7,44 @@
 <meta name="description" content="杨远秋的游戏策划作品集，点击笔记本屏幕进入。">
 <title>杨远秋 · 游戏策划作品集</title>
 <link rel="icon" type="image/png" href="art/marks/yyq-icon.png">
-<link rel="stylesheet" href="desk/style.css?v=entry5">
-<script defer src="desk/scene.js?v=entry5"></script>
-<script defer src="desk/desk.js?v=entry5"></script>
+<link rel="stylesheet" href="desk/style.css?v=rain6">
+<script defer src="desk/scene.js?v=rain6"></script>
+<script defer src="desk/props.js?v=rain6"></script>
+<script defer src="desk/desk.js?v=rain6"></script>
 </head>
 <body data-view="desk">
-<div id="room" data-art="fallback" aria-hidden="true">
+<div id="room" data-art="loading">
  <div class="plate">
-  <svg class="studioDraft" viewBox="0 0 1672 941" xmlns="http://www.w3.org/2000/svg">
-   <defs>
-    <linearGradient id="roomLight"><stop stop-color="#182b34"/><stop offset=".48" stop-color="#0c1419"/><stop offset="1" stop-color="#131619"/></linearGradient>
-    <linearGradient id="wood" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#332820"/><stop offset="1" stop-color="#171619"/></linearGradient>
-    <linearGradient id="caseLight"><stop stop-color="#261e19"/><stop offset=".48" stop-color="#453324"/><stop offset="1" stop-color="#191817"/></linearGradient>
-    <pattern id="rain" width="68" height="110" patternUnits="userSpaceOnUse" patternTransform="rotate(13)"><path d="M8 7v31m20 22v16m23-31v22m8 64V93" stroke="#527884" opacity=".32"/></pattern>
-   </defs>
-   <path fill="url(#roomLight)" d="M0 0h1672v941H0z"/>
-   <path d="M0 0h710v435H0z" fill="url(#rain)"/>
-   <path d="M209 0v455M469 0v430M0 156h712M0 418h711" stroke="#0a1217" stroke-width="15"/>
-   <path d="M0 528 172 438h1320l180 96v407H0z" fill="url(#wood)"/>
-   <path d="M24 564h1610M0 652h1672M0 770h1672M0 891h1672" stroke="#c09870" opacity=".1"/>
-   <g stroke="#a87e53" stroke-opacity=".6">
-    <rect x="1038" y="144" width="320" height="431" rx="6" fill="url(#caseLight)"/>
-    <path d="M1062 164h276v394h-276zM1062 296h276m-276 132h276M1075 176h249" fill="none"/>
-    <g fill="#c6a785" stroke="none" text-anchor="middle" font-family="system-ui, sans-serif" font-size="22" letter-spacing="3">
-     <text x="1198" y="245">网易游戏</text><text x="1198" y="372">炎魂网络</text><text x="1198" y="507">Tencent</text>
-    </g>
-   </g>
-   <rect x="523" y="211" width="475" height="317" rx="12" fill="#090b0d" stroke="#75777a" stroke-width="2"/>
-   <path d="M530 523h464l58 117q9 20-18 20H481q-29 0-20-20z" fill="#24292c" stroke="#727e83"/>
-   <path d="M560 535h401l23 45H539zM631 591h248l12 52H618z" fill="#181c20" stroke="#52595c"/>
-   <path d="M556 548h407m-413 13h421m-430 11h437" stroke="#657179" opacity=".42"/>
-   <path d="M252 674q138-10 253 7 124-14 329-1l-17 207q-212-15-358 2-188-17-380-7z" fill="#9c8067" stroke="#c8a98b" stroke-width="2"/>
-   <path d="M505 681 459 889m57-154h243m-251 24h235m-244 26h234m-243 29h234" fill="none" stroke="#3a2c28" opacity=".67"/>
-   <text x="540" y="720" fill="#3a2d28" font-family="Georgia, serif" font-size="31" font-style="italic">GameDesign</text>
-   <path d="M349 435q55-20 118 0l-12 107q-47 34-94 0zM350 448c-59-13-62 76 9 80" fill="#6c5746" stroke="#ac8d6c" stroke-width="3"/>
-   <ellipse cx="1206" cy="655" rx="76" ry="37" transform="rotate(24 1206 655)" fill="#161b1f" stroke="#655b52"/>
-  </svg>
-  <img class="studioPhoto" src="art/studio-v2.png" width="1672" height="941" alt="" fetchpriority="high" decoding="async">
+  <img class="studioPhoto" src="art/studio-preview.webp?v=rain6" width="1672" height="941" alt="" fetchpriority="high">
+  <div class="windowRain"></div>
   <div class="deskLight"></div>
+  <div id="propArt" aria-hidden="true">
+   <div class="cupSurface"><i></i></div>
+   <i class="padPress"></i>
+   <i class="keyPress"></i>
+   <div class="turnedPage"><span>Zachary</span></div>
+   <div class="turnLeaf"></div>
+  </div>
+  <div id="propTargets">
+   <button type="button" class="prop cup" data-prop="cup" aria-label="喝水"></button>
+   <button type="button" class="prop pad" data-prop="pad" aria-label="按手柄"></button>
+   <button type="button" class="prop book" data-prop="book" aria-label="翻书"></button>
+   <button type="button" class="prop keyboard" data-prop="keyboard" aria-label="键盘：熄屏"></button>
+   <button type="button" class="prop mouse" data-prop="mouse" aria-label="点击鼠标进入回溯档案"></button>
+  </div>
  </div>
 </div>
 <div id="display">
- <div id="pages"></div>
+ <div id="pages"></div><div id="screenSleep" aria-hidden="true"></div>
  <button id="openScreen" type="button" aria-label="点击笔记本屏幕进入网站"></button>
  <a id="openDirect" href="archive/index.html" target="_blank" rel="noopener" aria-label="嵌入受限，在独立标签页打开作品集" title="嵌入受限，在独立标签页打开作品集" hidden><span aria-hidden="true">↗</span></a>
 </div>
+<nav id="propShortcuts" aria-label="桌面物件">
+ <button type="button" data-prop="cup">水杯</button><button type="button" data-prop="pad">手柄</button>
+ <button type="button" data-prop="book">书页</button><button type="button" data-prop="keyboard">键盘</button>
+ <button type="button" data-prop="mouse">鼠标</button>
+</nav>
+<output id="propStatus" aria-live="polite"></output>
 <button id="showDesk" type="button" aria-label="返回桌面" title="返回桌面" hidden><span aria-hidden="true">↙</span></button>
 <noscript><a class="noScript" href="archive/index.html" aria-label="直接进入作品集">↗</a></noscript>
 </body>

@@ -101,8 +101,11 @@ function createField(canvas){
  // Each symbol has its own clock; no full-frame random flashes or changes to DOM text.
  const alphabet='01/|:·+<>=?%#[]{}QY_»∆∴×'
  const code=(seed,time)=>alphabet[Math.floor(rand(139*seed+Math.floor(time*(4+rand(seed)*6)))*alphabet.length)]
- function residue(s){
+ let traceStart=null,tracePhase=''
+ function residue(s,now){
    if(s.reduce||s.merge||s.form>1.02||s.pull>.04||!['gate','board'].includes(s.phase))return
+   if(tracePhase!==s.phase||traceStart===null){tracePhase=s.phase;traceStart=now}
+   const age=now-traceStart
    const gate=s.phase==='gate', small=w<700, n=small?10:22
    const cx=w/2,cy=h*(gate?.477:small?.555:.505),radius=gate?min(w*(small?.416:.206),h*.4):min(w*(small?.19:.205),h*.323)
    g.save();g.textAlign='center';g.textBaseline='middle';g.font=(small?10:12)+'px Consolas,monospace'
@@ -114,10 +117,24 @@ function createField(canvas){
      if(yy<h*.155||yy>h*.812)continue
      const delta=Math.hypot(x*w-xx,y*h-yy),push=max(0,1-delta/(u*.26))
      xx+=(xx-x*w)*push*.26;yy+=(yy-y*h)*push*.26
-     const a1=.23+.24*(1+sin(i*7+t*2.35))*.5+push*.45
+     const local=age-120-rand(39+i)*580
+     if(local<0)continue
+     // A small horizontal sync tear precedes each glyph, not a full-screen flash.
+     if(local<184){
+       const burst=sin(PI*local/184)
+       for(let j=0;j<3;j++){
+         const yBand=yy+(j-1)*3,xShift=(rand(16*j+i)-.5)*16
+         g.fillStyle='rgba(4,4,4,'+burst*.52+')'
+         g.fillRect(xx-20+xShift,yBand,40,1.7)
+         line(xx-18+xShift,yBand,xx+19+xShift,yBand,burst*.28,.65)
+       }
+     }
+     const reveal=smooth01((local-95)/580)
+     if(!reveal)continue
+     const a1=(.23+.24*(1+sin(i*7+t*2.35))*.5+push*.45)*reveal
      g.fillStyle=`rgba(238,238,238,${a1})`
      const num=small?2:2+Math.floor(rand(i)*4)
-     let text='';for(let j=0;j<num;j++)text+=code(i*12+j,t)
+     let text='';for(let j=0;j<num;j++)text+=code(i*12+j,t*.54)
      g.fillText(text,xx,yy)
      if(i%3===1)line(xx+15,yy,xx+21+rand(i)*17,yy,a1*.7,.6)
    }
@@ -443,6 +460,7 @@ function createField(canvas){
    document.body.classList.toggle('paper',dark)
    inkLevel=Math.round(mix(246,14,end))
    x=s.reduce?.5:mix(x,pointerX,.073);y=s.reduce?.5:mix(y,pointerY,.073)
+   if(route||!['gate','board'].includes(s.phase)||s.merge)traceStart=null
    if(route?.kind==='iris'){
      throughEye(s,route)
      if(route.p>.68){
@@ -499,7 +517,7 @@ function createField(canvas){
      }
    }
    if(!loss&&!s.merge&&!route)edge(s)
-   if(!route)residue(s)
+   if(!route)residue(s,now)
    lettering(now,s)
    if(light&&!s.reduce){
      shine(x*w,y*h,u*.21,.08)

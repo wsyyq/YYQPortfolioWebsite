@@ -75,7 +75,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    await click('.chosen');await p.waitForTimeout(180);await capture('手机'+i)
    if(i===3){
      await click('.record.active');await p.waitForFunction(()=>document.querySelector('#body img').naturalWidth>0)
-     await capture('作品');await click('#closePanel')
+     await click('[data-sheet]')
+     await p.waitForFunction(()=>document.querySelector('.originalPage img')?.naturalWidth>0)
+     await capture('作品原页')
+     await click('#closePanel')
+     await p.locator('[data-sheet]').waitFor()
+     assert.equal(await p.locator('dialog[open]').count(),1)
+     await click('#closePanel')
    }
    if(i===5)await p.emulateMedia({reducedMotion:'no-preference'})
    await click('#fast');await p.waitForFunction(()=>state.phase==='summary'&&!busy)
@@ -114,7 +120,19 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
  assert.equal(await p.evaluate(()=>localStorage.getItem('yyq.archive.v1')),legacy)
  await click('#back');await click('#start');await fresh()
  await p.reload();await p.waitForFunction(()=>state.ready);await capture('手机入口');await click('#eye');await fresh()
+ // Check all ten original-page entries, including the three sharing page 11.
+ await p.emulateMedia({reducedMotion:'reduce'})
+ for(let i=0;i<10;i++){
+   const expected=await p.evaluate(index=>{const item=works[index];details(item);return item.page},i)
+   await click('[data-sheet]')
+   const original=p.locator('.originalPage img')
+   await original.evaluate(img=>img.decode())
+   assert.match(await p.locator('.originalPage figcaption').innerText(),new RegExp('第 '+expected+' 页'))
+   await p.keyboard.press('Escape');await wait()
+   assert(await p.locator('[data-sheet]').evaluate(el=>el===document.activeElement))
+   await click('#closePanel')
+ }
  assert.deepEqual(errors,[])
- console.log('PASS: six trails, switching, project, audio, early return, reward, legacy save ignored, restart and reload at zero')
+ console.log('PASS: six trails, switching, ten original-page entries, audio, early return, reward, legacy save ignored, restart and reload at zero')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

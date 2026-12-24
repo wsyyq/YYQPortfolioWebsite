@@ -48,6 +48,10 @@ h1 span:nth-child(2)::after{animation-delay:-2.1s}
 #summary .sheet,#reward .sheet,dialog#panel{animation:none;transform-origin:50% 42%}
 #panel::backdrop{background:rgb(5 5 5 / var(--shade,.75));backdrop-filter:none}
 #panel[data-closing]{pointer-events:none}
+#panel:has(.originalPage){width:min(94vw,1320px);padding-inline:clamp(14px,3vw,44px)}
+.originalPage{margin:0 auto;max-width:1120px}
+.originalPage img{height:auto;margin:0 auto}
+.originalPage figcaption{margin-top:10px;color:#bdbdbd;font-size:13px}
 body[data-travel] main{pointer-events:none}
 body[data-travel] #gate,body[data-travel] #board,body[data-travel] #flight{transform-origin:50% 47.7%}
 body[data-travel] #reader{display:none}

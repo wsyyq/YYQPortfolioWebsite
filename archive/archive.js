@@ -495,13 +495,22 @@ function details(it){
    if(it.page){
      const url=window.plates?.[it.page]||'../art/'+it.page+'.webp'
      const [x,y,w,h]=it.crop
-     html+='<div style="position:relative;aspect-ratio:2.6;overflow:hidden;margin-top:16px"><img alt="'+it.title+'" src="'+url+'" style="position:absolute;margin:0;width:'+50000/w+'%;left:'+(-100*x/w)+'%;top:'+((1-h/w*2.6)*50-y/w*260)+'%"></div><details><summary>作品原页　↗</summary><img alt="作品集原页" src="'+url+'"></details>'
+     html+='<div style="position:relative;aspect-ratio:2.6;overflow:hidden;margin-top:16px"><img alt="'+it.title+'" src="'+url+'" style="position:absolute;margin:0;width:'+50000/w+'%;left:'+(-100*x/w)+'%;top:'+((1-h/w*2.6)*50-y/w*260)+'%"></div><button type="button" class="row" data-sheet>作品原页 <b aria-hidden="true">↗</b></button>'
    }
    if(it.levels)html+=li(it.levels)
    for(let [title,desc] of it.list)html+='<h3>'+title+'</h3><p>'+desc+'</p>'
    if(it.related)html+='<h3>关联作品</h3>'+it.related.map(i=>'<button class="row" data-art="'+i+'">'+works[i].title+'　↗</button>').join('')
  }
  panel('档案详情　/　'+it.en,html)
+ const open=$('body').querySelector('[data-sheet]')
+ if(open)open.onclick=()=>{
+   open.focus({preventScroll:true})
+   const url=window.plates?.[it.page]||'../art/'+it.page+'.webp'
+   panel('作品原页　/　'+it.title,'<figure class="originalPage"><img src="'+url+'" alt="'+it.title+'的作品集原页"><figcaption>作品集第 '+it.page+' 页</figcaption></figure>')
+   const image=$('body').querySelector('.originalPage img')
+   image.onerror=()=>{$('body').querySelector('.originalPage figcaption').textContent='作品原页暂时无法加载，请稍后重新打开。'}
+   $('closePanel').focus({preventScroll:true})
+ }
  $('body').querySelectorAll('[data-art]').forEach(b=>b.onclick=()=>details(works[b.dataset.art]))
 }
 $('resume').innerHTML=sections.map((s,i)=>'<div class="row"><span>'+s.title+'</span>'+[
