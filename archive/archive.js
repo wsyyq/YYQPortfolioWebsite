@@ -2,13 +2,18 @@
 const $=id=>document.getElementById(id),num=n=>String(n).padStart(2,'0')
 $('classic').hash=location.hash
 const draw=createField($('scene')), motion=matchMedia('(prefers-reduced-motion: reduce)')
-const state={phase:'gate',ready:false,zoom:0,pos:0,form:0,focus:0,reduce:motion.matches}
+const state={phase:'gate',ready:false,zoom:0,pos:0,progress:0,form:0,focus:0,reduce:motion.matches}
 motion.onchange=()=>state.reduce=motion.matches
 let selected=-1,items=[],current=0,busy=false
 const done=new Set()
 // History navigation can revive a frozen run, including an unfinished animation.
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 const sound=createSound(),cards=[]
+// Audio is optional. A blocked context must not lock navigation.
+const cue=sound.cue
+sound.cue=(...args)=>{
+ try{cue(...args)}catch(err){console.warn('Audio unavailable',err);sound.cue=()=>{}}
+}
 const paths={
  audio:'M2 10v4m4-8v12m4-15v18m4-14v10m4-12v14m4-9v4',
  contact:'M2 5h20v14H2z M2 6l10 8 10-8',
@@ -16,7 +21,6 @@ const paths={
  back:'M21 12H3m8-8-8 8 8 8',start:'M12 2v20m-8-8 8 8 8-8',
  fast:'M3 5l9 7-9 7z M12 5l9 7-9 7z',close:'M4 4l16 16M4 20 20 4',
  prev:'M16 5l-8 7 8 7',next:'M8 5l8 7-8 7',more:'M4 12h16M12 4v16',
- seal:'M12 12a4 4 0 1 0 0-8 4 4 0 1 0 0 8M4 21a8 7 0 0 1 16 0',
  play:'M6 4l13 8-13 8z',pause:'M8 4v16M16 4v16',enter:'M4 20 20 4M6 4h14v14',
  collect:'M3 13l6 6L21 5',again:'M4 5v6h6M4 11a8 8 0 1 1 1 6'
 }
@@ -25,7 +29,7 @@ function icon(id,name,kind=id){
  const el=$(id)
  el.innerHTML=glyph(kind);el.setAttribute('aria-label',name);el.title=name
 }
-for(const args of [['audio','声音设置'],['contact','联系我'],['guide','操作说明'],['back','返回'],['start','进入档案'],['fast','快进至总结'],['closeup','取消聚焦','close'],['closePanel','关闭','close'],['prev','上一条'],['next','下一条'],['seal','身份档案'],['play','自动穿行'],['collect','归档并回溯'],['finish','归档并回溯','collect'],['again','返回线索场']])icon(...args)
+for(const args of [['audio','声音设置'],['contact','联系我'],['guide','操作说明'],['back','返回'],['start','进入档案'],['fast','快进至总结'],['closeup','取消聚焦','close'],['closePanel','关闭','close'],['prev','上一条'],['next','下一条'],['play','自动穿行'],['collect','归档并回溯'],['finish','归档并回溯','collect'],['again','返回线索场']])icon(...args)
 $('brand').title='回到入口'
 document.querySelectorAll('.heading,.sheet>h2,.signature').forEach(e=>e.classList.add('wire'))
 const labels=['华师 · 温影','腾讯 · 炎魂 · 网易','10 项游戏作品','战斗 · 关卡 · 系统','端游与手游 · 11 类','珠海 · 历史教学']
@@ -34,14 +38,14 @@ const questions=['我学过哪些专业？','我参与过哪些游戏的开发�
 sections.forEach((s,i)=>{
  const c=document.createElement('button')
  c.className='clue'
- c.innerHTML='<span class="mark">'+num(i+1)+'</span><strong>'+s.title+'</strong><i></i><small></small><em>'+glyph('enter')+'</em>'
+ c.innerHTML='<span class="mark">'+num(i+1)+'.</span><strong>待揭示</strong><i aria-hidden="true"></i><small></small><em>'+glyph('enter')+'</em>'
  c.onclick=()=>{if(!busy)selected===i?enter():focusCard(i)}
  $('clues').append(c);cards.push(c)
 })
 function layout(){
  const mobile=innerWidth<700,focus=selected>=0
  $('board').classList.toggle('focusing',focus)
- $('closeup').hidden=!focus;$('seal').hidden=focus||done.size!==6
+ $('closeup').hidden=!focus
  let k=0
  cards.forEach((c,i)=>{
    const known=done.has(sections[i].id),on=i===selected
@@ -50,8 +54,10 @@ function layout(){
    const [x,y]=focus?on?[50,50]:sides[k++]:coords[i]
    c.style.setProperty('--x',x+'%');c.style.setProperty('--y',y+'%')
    c.classList.toggle('chosen',on);c.classList.toggle('done',known)
-   c.setAttribute('aria-pressed',on);c.title=on?'进入'+sections[i].title:sections[i].title
-   c.querySelector('i').textContent=known?'✓':'?'
+   const title=known||on?sections[i].title:'待揭示'
+   c.setAttribute('aria-pressed',on);c.title=on?'进入'+title:num(i+1)+'. '+title
+   c.querySelector('strong').textContent=title
+   c.querySelector('i').textContent=known?'✓':''
    c.querySelector('small').textContent=on?(known?sections[i].brief:questions[i]):known?labels[i]:''
  })
 }
@@ -60,6 +66,8 @@ state.points=()=>cards.filter(c=>!c.classList.contains('chosen')).map(c=>{
  return {x:side<0?box.right:box.left,y:box.top+box.height/2,side,hot:c.matches(':hover,:focus-visible'),done:c.classList.contains('done')}
 })
 function focusCard(i){
+ const letters=[selected,i].filter(n=>n>=0&&!done.has(sections[n].id)).map(n=>cards[n].querySelector('strong'))
+ draw.morph(letters,'switch',state.reduce)
  selected=i;layout()
  sound.cue(i<0?'return':'focus',i%2?.52:-.52)
 }
@@ -69,16 +77,21 @@ function show(name){
  $('meter').hidden=$('back').hidden=name==='gate';$('folio').hidden=name!=='gate'
  $('percent').textContent=Math.round(done.size/sections.length*100)+'%'
  $('pips').innerHTML=sections.map(s=>'<i class="'+(done.has(s.id)?'on':'')+'"></i>').join('')
+ $('seal').disabled=name!=='board'||done.size!==sections.length
+ $('seal').title=$('seal').disabled?'':'查看个人总结'
+ $('seal').setAttribute('aria-label',$('seal').disabled?'线索':'线索，查看个人总结')
  $('hint').textContent=''
  if(name==='board')layout()
 }
 const ease=x=>x*x*(3-2*x)
-function animate(ms,step){
+// Nonzero launch speed, strictly increasing velocity right up to the cut.
+const accelerate=k=>.1*k+.9*k**2.6
+function animate(ms,step,curve=ease){
  return new Promise(resolve=>{
    const start=performance.now()
    function tick(t){
      const k=Math.min(1,Math.max(0,(t-start)/(state.reduce?80:ms)))
-     step(ease(k))
+     step(curve(k))
      if(k<1)requestAnimationFrame(tick);else resolve()
    }
    requestAnimationFrame(tick)
@@ -91,21 +104,70 @@ function fade(el,k){
 async function begin(){
  if(busy||!state.ready)return
  done.clear()
- busy=true;sound.init();sound.cue('dive');syncSound()
+ busy=true;sound.cue('dive');syncSound()
+ draw.morph(document.querySelectorAll('h1 span,.signature'),'sink',state.reduce)
  selected=-1;state.focus=0
- await animate(960,k=>{
-   state.form=k;state.zoom=state.reduce?0:Math.sin(Math.PI*k)**3*2.1
-   fade($('gate'),Math.max(0,1-k*2.5))
+ await animate(1380,k=>{
+   state.form=ease(clamp((k-.35)/.65))
+   state.pull=state.reduce?0:Math.sin(Math.PI*k)**2
+   state.zoom=state.reduce?0:3.4*state.pull**2
+   $('gate').style.opacity=clamp(1-2*k)
  })
+ state.zoom=state.pull=0
  show('board');await animate(300,k=>fade($('board'),k))
  busy=false
 }
-$('start').onclick=$('eye').onclick=begin
+$('signature').onclick=$('start').onclick=$('eye').onclick=begin
 $('closeup').onclick=()=>{if(!busy)focusCard(-1)}
-$('seal').onclick=async()=>{if(busy)return;busy=true;show('reward');await animate(450,k=>{state.form=1+k*2;fade($('reward'),k)});busy=false}
+// A single timeline owns the board, its canvas strands and the title handoff.
+async function openReward(first){
+ if(done.size!==sections.length||state.phase!=='board')return
+ busy=true
+ const board=$('board'),seal=$('seal'),title=$('resolution')
+ board.inert=true
+ if(first&&!state.reduce){
+   // Let the last archived label settle before reading all six glyphs.
+   await animate(360,()=>{})
+   state.merge=draw.gather(cards,seal)
+   await animate(1260,k=>{
+     state.merge.k=k
+     $('scene').style.opacity=1-clamp((k-.91)/.09)
+     board.style.opacity=1-clamp(k*4)
+   })
+   const [word,caption]=title.children
+   const bounds=seal.getBoundingClientRect()
+   const dx=bounds.left+bounds.width/2-innerWidth/2
+   const dy=bounds.top+bounds.height/2-innerHeight/2
+   const scale=parseFloat(getComputedStyle(seal).fontSize)/parseFloat(getComputedStyle(word).fontSize)
+   title.hidden=false
+   $('meter').style.opacity=0
+   await animate(1440,k=>{
+     const move=ease(clamp(k/.62)),blur=ease(clamp((k-.27)/.36))
+     word.style.transform='translate('+dx*(1-move)+'px,'+dy*(1-move)+'px) scale('+(scale+(1.25-scale)*move)+')'
+     word.style.filter='blur('+blur*19+'px)'
+     word.style.opacity=1-blur
+     const reveal=ease(clamp((k-.48)/.32))
+     caption.style.opacity=reveal
+     caption.style.filter='blur('+(1-reveal)*14+'px)'
+     caption.style.letterSpacing=(.38-.25*reveal)+'em'
+   })
+   await animate(400,k=>{title.style.opacity=1-k})
+   title.hidden=true;title.style.opacity=''
+   $('meter').style.opacity=''
+   state.merge=null
+ }
+ show('reward')
+ board.inert=false;board.style.opacity=''
+ $('reward').firstElementChild.scrollTop=0
+ await animate(460,k=>{state.form=1+k*2;if(first)$('scene').style.opacity=clamp((k-.38)/.45);fade($('reward'),clamp((k-.45)/.55))})
+ $('scene').style.opacity=''
+ busy=false
+ $('again').focus({preventScroll:true})
+}
+$('seal').onclick=()=>{if(!busy)openReward(false)}
 $('again').onclick=()=>back()
 Promise.all([document.fonts.ready,new Promise(r=>setTimeout(r,680))]).then(()=>{
- state.ready=true;$('start').disabled=$('eye').disabled=false
+ state.ready=true;$('signature').disabled=$('start').disabled=$('eye').disabled=false
 })
 
 let target=0,auto=false,drag=null,moved=false,drive=null
@@ -132,7 +194,7 @@ function prepare(){
  current=-1;target=0;drive=drag=null;moved=false;play(false)
 }
 function project(pos){
- state.pos=pos
+ state.pos=pos;state.progress=clamp(pos/items.length)
  const nearest=clamp(Math.round(pos),items.length-1)
  if(nearest!==current){
    if(current>=0&&!busy)sound.cue('tick',nearest%2?.44:-.44)
@@ -164,8 +226,9 @@ function stop(){
 }
 async function enter(){
  busy=true;prepare();sound.cue('dive')
- await animate(820,k=>{
-   state.form=1+k;state.pos=-1+k
+ draw.morph([cards[selected].querySelector('strong')],'burst',state.reduce)
+ await animate(900,k=>{
+   state.form=1+k;state.pos=-1.86+k
    fade($('board'),Math.max(0,1-k*2.1))
  })
  show('flight');project(-.86)
@@ -228,7 +291,7 @@ addEventListener('resize',()=>{layout();if(state.phase==='flight')project(state.
 async function summary(){
  if(busy)return
  busy=true;stop();sound.cue('found')
- await animate(310,k=>{state.form=2+k;fade($('flight'),1-k)})
+ await animate(460,k=>{state.form=2+k;fade($('flight'),1-k)})
  const s=sections[selected]
  $('summary').querySelector('h2').textContent=s.title
  $('summary').querySelector('p').textContent=s.brief
@@ -246,21 +309,24 @@ async function rewind(collect){
  const from=state.pos,origin=state.phase,id=sections[selected].id,newRecord=collect&&!done.has(id)
  sound.cue('return')
  if(origin==='summary'){
-   await animate(105,k=>{state.form=3-k;fade($('summary'),1-k)})
+   await animate(185,k=>{state.form=3-k;fade($('summary'),1-k)})
    show('flight');fade($('flight'),1);fade($('summary'),1)
  }
  $('control').hidden=$('fast').hidden=true
- await animate(245+from*16,k=>{
+ await animate(490+from*18,k=>{
    project(from-(from+.94)*k)
-   state.form=2-ease(clamp((k-.47)/.53))
+   state.form=2-clamp((k-.35)/.65)
    fade($('flight'),clamp((1-k)*2))
- })
+ },accelerate)
  $('control').hidden=$('fast').hidden=false
  if(newRecord)done.add(id)
- selected=-1;state.focus=0;show('board')
+ state.pos=state.progress=0;selected=-1;state.focus=0;show('board')
  await animate(130,k=>fade($('board'),k))
+ if(newRecord){
+   sound.cue('found')
+   if(done.size===sections.length)return openReward(true)
+ }
  busy=false
- if(newRecord){sound.cue('found');if(done.size===6)$('seal').click()}
 }
 $('collect').onclick=$('finish').onclick=()=>rewind(true)
 async function back(){
@@ -268,7 +334,7 @@ async function back(){
  if(state.phase==='summary'||state.phase==='flight')return rewind(state.phase==='summary')
  if(state.phase==='reward'){
    busy=true;await animate(350,k=>{state.form=3-2*k;fade($('reward'),1-k)})
-   show('board');busy=false;return
+   show('board');busy=false;$('seal').focus({preventScroll:true});return
  }
  if(selected!==-1)return focusCard(-1)
  if(state.phase==='gate')return
@@ -330,7 +396,7 @@ function details(it){
 }
 $('resume').innerHTML=sections.map((s,i)=>'<div class="row"><span>'+s.title+'</span>'+[
  '华南师范大学 · 历史学 2027 届 / 上海大学温哥华电影学院 · 游戏设计',
- '腾讯《Raid》、炎魂《忍者必须死 3》、网易《萤火突击》',
+ '腾讯《Raid》AI NPC 与进攻型 AI 设计 · 炎魂《忍者必须死 3》 · 网易《萤火突击》',
  '《赛博蛹生》《灵单猎人》《喵力全开》等 10 项',
  'Unreal Engine 蓝图、Unity C#、状态机与行为树',
  '端游与手游共 11 类，含 JRPG、策略与互动叙事',
@@ -338,7 +404,7 @@ $('resume').innerHTML=sections.map((s,i)=>'<div class="row"><span>'+s.title+'</s
 ][i]+'</div>').join('')
 $('contact').onclick=()=>panel('CONTACT　/　联系我','<h2>杨远秋</h2><p>游戏策划 · 寻找工作机会</p><p>战斗 AI、关卡设计、系统原型</p><br>'+document.querySelector('#reward a').outerHTML)
 
-$('guide').onclick=()=>panel('01 — 03','<h2>回溯档案</h2><h3>01　选择线索</h3><p>点击标题聚焦，再点一次进入。也可以直接换选别的标题。</p><h3>02　穿行</h3><p>镜头自动前行。滚动、拖动或点击暂停，即可自由停留。点击标题看详情。用底部时间线定位，或用右上角双箭头快进。</p><h3>03　归档</h3><p>在总结页点勾或返回，沿原路收集线索。中途退出不计入进度。集齐六条可重看身份档案。</p>')
+$('guide').onclick=()=>panel('01 — 03','<h2>回溯档案</h2><h3>01　选择线索</h3><p>点击「待揭示」重组标题，再点一次进入。也可以直接换选别的标题。</p><h3>02　穿行</h3><p>镜头自动前行。滚动、拖动或点击暂停，即可自由停留。点击标题看详情。用底部时间线定位，或用右上角双箭头快进。</p><h3>03　归档</h3><p>在总结页点勾或返回，沿原路收集线索。中途退出不计入进度。集齐后自动展开个人总结。返回线索场，点击顶部「线索」即可重看。</p>')
 function syncSound(){
  $('audio').classList.toggle('active',sound.settings.music&&sound.active)
  for(const [id,name] of [['bg','music'],['fx','fx']]){

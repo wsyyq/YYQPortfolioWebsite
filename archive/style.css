@@ -33,15 +33,12 @@ nav,#brand,#meter,#pips,.line,.bar{display:flex;align-items:center}
  #classic svg{display:none}
  #meter{left:52%}
 }
-@media(max-width:360px){#meter span{display:none}}
 #brand svg{width:38px;height:38px}
 nav{gap:14px}
 nav button,footer button,#control button:not(#stations button),.thin,.primary,#closePanel{width:44px;position:relative}
 #audio.active svg{animation:wave 2.8s ease-in-out infinite}
 @keyframes wave{0%,100%{transform:scaleY(.55)}50%{transform:scaleY(1)}}
-#meter{position:absolute;left:50%;translate:-50% 0;gap:15px}
-#pips{gap:5px}#pips i{width:13px;height:1px;background:#ffffff45}#pips .on{background:white}
-#percent{font:14px var(--mono)}
+#meter{position:absolute;left:50%;translate:-50% 0}
 .micro,.mark,.meta,#order,.row span{font:12px/1.4 var(--mono);letter-spacing:.09em;color:#c1c1c1}
 #folio{letter-spacing:.12em}
 h1{position:absolute;top:47.7%;left:0;width:100%;transform:translateY(-50%);display:flex;align-items:center;justify-content:space-between;padding:0 6vw;font-size:min(8.35vw,17vh);line-height:1.32;letter-spacing:-.078em;pointer-events:none;animation:reveal 1.2s var(--ease);text-shadow:0 0 22px #000}
@@ -54,12 +51,12 @@ h1 span:nth-child(2){font-family:var(--serif);font-style:italic;letter-spacing:-
 .heading{position:absolute;top:var(--edge);left:var(--margin);pointer-events:none;z-index:2}
 .heading h2{font-size:clamp(22px,2vw,38px);letter-spacing:.05em}
 .heading .micro{font-size:10px}
-#closeup,#fast,#seal{position:absolute;top:var(--edge);right:var(--margin);z-index:3}
+#closeup,#fast{position:absolute;top:var(--edge);right:var(--margin);z-index:3}
 .clue{position:absolute;left:var(--x);top:var(--y);width:min(19vw,340px);height:102px;translate:-50% -50%;transition:left .8s var(--ease),top .8s var(--ease),width .66s var(--ease),opacity .45s;display:grid;align-items:end;grid-template-columns:auto 1fr auto;grid-template-rows:50% 50%;text-align:left;gap:0 14px}
 .clue:before,.clue:after,.row:after{position:absolute;content:"";top:50%;left:0;right:0;height:1px;background:var(--rule);transition:transform .48s var(--ease);transform-origin:left}
 .clue:after,.row:after{transform:scaleX(0);background:white}
 .clue:hover:after,.clue.chosen:after,.clue.done:after,.row:hover:after{transform:scaleX(1)}
-.clue strong{font:300 clamp(20px,2.2vw,36px)/1.1 var(--display);transition:font-size .6s var(--ease),letter-spacing .52s;white-space:nowrap;letter-spacing:.04em;padding-bottom:10px}
+.clue strong{font:300 clamp(20px,2.2vw,36px)/1.1 var(--display);transition:letter-spacing .52s;white-space:nowrap;letter-spacing:.04em;padding-bottom:10px}
 .mark,.clue i{padding-bottom:10px}.clue i{font:italic 19px var(--serif)}
 .clue:hover strong{letter-spacing:.1em}
 .clue small{align-self:start;grid-column:2/4;padding-top:8px;font-size:13px;color:#cacaca}
@@ -178,7 +175,80 @@ button[aria-pressed=false].row b{color:#888}
 @media(max-height:510px) and (min-width:701px){
  .heading{top:6px;left:32vw}
  .heading .micro{display:none}
- #seal,#closeup,#fast{top:8px;right:20vw}
+ #closeup,#fast{top:8px;right:20vw}
  #brand span{display:none}
  .heading h2{font-size:16px;line-height:44px}
+}
+/* At 100% the counter itself becomes the route back to the résumé. */
+#seal{position:relative;min-width:44px;letter-spacing:inherit;opacity:1;pointer-events:none}
+#seal:enabled{pointer-events:auto;font-weight:600;text-shadow:0 0 12px #fff9}
+#seal:enabled::before{content:"";position:absolute;left:0;right:0;bottom:3px;height:1px;background:#fff;box-shadow:0 0 7px #fff;animation:signal 2s ease-in-out infinite alternate}
+#seal:enabled::after{content:"↗";position:absolute;right:-.7em;top:-.12em;font:14px Arial}
+#seal:enabled:is(:hover,:focus-visible){transform:scale(1.1);text-shadow:0 0 16px white}
+@keyframes signal{from{transform:scaleX(.6);opacity:.6}to{transform:scaleX(1.12);opacity:1}}
+#resolution{position:fixed;inset:0;z-index:6;display:grid;place-items:center;pointer-events:none;white-space:nowrap;font:clamp(28px,8vw,94px)/1.25 var(--serif)}
+#resolution span{grid-area:1/1;letter-spacing:.12em}
+#resolution span:last-child{font-size:clamp(25px,7.7vw,76px)}
+#resolution span:last-child::before,#resolution span:last-child::after{content:"";position:absolute;top:50%;right:106%;height:1px;width:16vw;background:linear-gradient(to right,transparent,#fffb)}
+#resolution span:last-child::after{left:106%;transform:scaleX(-1)}
+@media(max-width:700px){
+ #seal:enabled::after{right:-.22em;top:.12em;font-size:11px}
+ #meter:after{pointer-events:none}
+}
+@media(max-width:360px){
+ #meter{gap:0}
+ #seal:enabled::after{right:0}
+}
+/* One continuous six-strand counter: each collected clue lights a junction. */
+#meter{gap:clamp(12px,1.5vw,24px);font:400 clamp(19px,1.6vw,30px)/1.2 var(--serif);letter-spacing:.12em;white-space:nowrap}
+#percent{font:italic clamp(24px,2.3vw,44px)/1 var(--serif);letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+#pips{position:relative;justify-content:space-between;width:clamp(104px,12vw,240px);height:38px;isolation:isolate}
+#pips i{width:6px;height:6px;rotate:45deg;border:1px solid #bbb;background:#090909}
+#pips i.on{background:white;box-shadow:0 0 9px white}
+#pips:before,#pips:after{content:'';position:absolute;inset:23% -8%;border:1px solid #ffffff66;border-radius:50%;z-index:-1;animation:orbit 6s ease-in-out infinite alternate}
+#pips:after{animation-delay:-5s;inset:34% -15%;opacity:.72}
+@keyframes orbit{from{transform:rotate(-5deg) scaleY(.45)}to{transform:rotate(5deg) scaleY(1)}}
+.signature:enabled:hover{color:#fff;text-shadow:0 0 12px #fffb}
+.clue strong{justify-self:start}
+.clue:not(.done,.chosen) strong{font-size:clamp(18px,1.8vw,32px);letter-spacing:.18em}
+.clue .mark{font:italic clamp(15px,1.48vw,24px)/1.15 var(--serif)}
+.clue.chosen{grid-template-columns:1fr auto 1fr}
+.clue.chosen strong{font-size:clamp(31px,4.6vw,86px);justify-self:center}
+.clue.chosen small{grid-column:1/-1;justify-self:center;text-align:center}
+.clue.chosen i{justify-self:end}
+.clue.chosen small{max-width:36em;text-wrap:balance}
+.paper :is(header,footer){filter:invert(1)}
+:is(#summary,#reward){justify-content:center;padding-inline:var(--margin)}
+.sheet{width:min(62vw,800px);background:radial-gradient(ellipse,#f7f7f7fa 45%,#f7f7f7a6 70%,transparent 96%);color:#101010;--rule:#18181862;padding:14px 24px 26px}
+.sheet :is(.micro,p,.row span){color:#383838}
+.sheet .row:after{background:#111}
+.sheet .primary{border-color:#1118}
+.sheet .primary:hover{background:#111;color:white}
+.sheet .row:hover{color:#050505;text-shadow:0 0 .55px currentColor}
+.sheet :focus-visible{outline-color:#111}
+@media(max-width:1000px){
+ #meter{gap:12px}
+ #pips{width:86px}
+ .sheet{width:min(85vw,680px)}
+}
+@media(max-width:700px){
+ #meter{gap:6px;letter-spacing:.04em;font-size:16px}
+ #percent{font-size:22px}
+ #meter:after{content:'';position:absolute;inset:-4px -8px;border-bottom:1px solid #fff7;transform:rotate(-4deg);border-radius:50%}
+ .sheet{width:100%;padding:10px 6px 22px;background:radial-gradient(ellipse,#f7f7f7f5 46%,#f7f7f7a6 74%,transparent 97%)}
+ .clue:not(.done,.chosen) strong{font-size:clamp(15px,4.4vw,20px);letter-spacing:.08em}
+ .clue.chosen strong{font-size:clamp(28px,8.5vw,46px)}
+ .focusing .clue:not(.chosen) strong{font-size:14px}
+ .focusing .clue:not(.chosen) .mark{display:block;font-size:12px;padding-bottom:24px}
+ .focusing .clue.done:not(.chosen) .mark{display:none}
+}
+@media(max-width:360px){
+ #meter{left:54%;gap:3px;font-size:13px}
+ #percent{font-size:16px}
+ #meter:after{inset:-3px}
+}
+@media(max-height:510px){
+ #pips{display:none}
+ .clue.chosen strong{font-size:24px}
+ .heading{left:29vw}
 }

@@ -332,6 +332,11 @@ async function check() {
     await p.waitForFunction(()=>!document.querySelector('.detail h1').style.translate)
     assert.equal(await p.locator('.artPlane').evaluate(el=>el.style.transform),'')
     assert.equal(await p.locator('body.surfaceRules').count(),0)
+    await p.evaluate(()=>location.hash='#experience/1')
+    await p.waitForFunction(()=>document.querySelector('.detail')?.innerText.includes('进攻型 AI'))
+    const job=await p.innerText('.detail')
+    for(const token of ['行为树','COD23','DMZ','剧情 AI 动画'])assert.ok(job.includes(token),token)
+    assert.doesNotMatch(job,/宣传片/)
     await p.close()
 
     // Real touch input. Native page panning must survive pointer cancellation.
