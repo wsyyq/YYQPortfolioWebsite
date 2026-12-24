@@ -66,10 +66,17 @@ state.points=()=>cards.filter(c=>!c.classList.contains('chosen')).map(c=>{
  return {x:side<0?box.right:box.left,y:box.top+box.height/2,side,hot:c.matches(':hover,:focus-visible'),done:c.classList.contains('done')}
 })
 function focusCard(i){
+ const old=selected
  const letters=[selected,i].filter(n=>n>=0&&!done.has(sections[n].id)).map(n=>cards[n].querySelector('strong'))
  draw.morph(letters,'switch',state.reduce)
  selected=i;layout()
  sound.cue(i<0?'return':'focus',i%2?.52:-.52)
+ const card=cards[i<0?old:i]
+ if(card){
+   const index=i<0?old:i
+   const xy=innerWidth<700?[[24,24],[76,24],[22,39],[78,39],[24,76],[76,76]]:[[24,28],[76,28],[17,50],[83,50],[24,72],[76,72]]
+   pulse('focus',i<0?-1:1,690,xy[index].map(n=>n/100))
+ }
 }
 function show(name){
  state.phase=document.body.dataset.phase=name
@@ -101,20 +108,38 @@ function fade(el,k){
  el.style.opacity=k
  el.style.clipPath=k>=1?'none':'inset('+((1-k)*50)+'% 0)'
 }
+// Short, interruptible moves (focus and popovers) share the aperture of the selected item.
+function pulse(kind,dir,ms,origin=[.5,.48]){
+ state.pulse=state.reduce?null:{kind,dir,ms,origin,start:performance.now()}
+}
+function layer(el,alpha,scale=1,y=0){
+ el.style.opacity=clamp(alpha);el.style.clipPath='none'
+ el.style.transform=state.reduce||scale===1&&y===0?'':`translateY(${y}vh) scale(${scale})`
+}
+async function irisTrip(dir){
+ const gate=$('gate'),board=$('board')
+ state.pulse=null;state.zoom=state.pull=0;state.pos=state.progress=0
+ document.body.dataset.travel='iris'
+ const paint=p=>{
+   const inside=p>=.68
+   if(state.phase!==(inside?'board':'gate'))show(inside?'board':'gate')
+   state.form=inside?1:0
+   state.route=state.reduce?null:{kind:'iris',p,dir}
+   const open=ease(clamp((p-.68)/.32))
+   layer(gate,1-ease(clamp(p/.29)))
+   layer(board,open,.52+.48*open)
+ }
+ paint(dir>0?0:1)
+ await animate(dir>0?1670:1120,k=>paint(dir>0?k:1-k),k=>k)
+ state.route=null;delete document.body.dataset.travel
+ layer(gate,1);layer(board,1)
+}
 async function begin(){
- if(busy||!state.ready)return
- done.clear()
- busy=true;sound.cue('dive');syncSound()
+ if(busy||!state.ready||state.phase!=='gate')return
+ done.clear();busy=true;sound.cue('dive');syncSound()
  draw.morph(document.querySelectorAll('h1 span,.signature'),'sink',state.reduce)
  selected=-1;state.focus=0
- await animate(1380,k=>{
-   state.form=ease(clamp((k-.35)/.65))
-   state.pull=state.reduce?0:Math.sin(Math.PI*k)**2
-   state.zoom=state.reduce?0:3.4*state.pull**2
-   $('gate').style.opacity=clamp(1-2*k)
- })
- state.zoom=state.pull=0
- show('board');await animate(300,k=>fade($('board'),k))
+ await irisTrip(1)
  busy=false
 }
 $('signature').onclick=$('start').onclick=$('eye').onclick=begin
@@ -156,10 +181,9 @@ async function openReward(first){
    $('meter').style.opacity=''
    state.merge=null
  }
- show('reward')
  board.inert=false;board.style.opacity=''
  $('reward').firstElementChild.scrollTop=0
- await animate(460,k=>{state.form=1+k*2;if(first)$('scene').style.opacity=clamp((k-.38)/.45);fade($('reward'),clamp((k-.45)/.55))})
+ await sheetTrip('reward',1,first)
  $('scene').style.opacity=''
  busy=false
  $('again').focus({preventScroll:true})
@@ -172,7 +196,24 @@ Promise.all([document.fonts.ready,new Promise(r=>setTimeout(r,680))]).then(()=>{
 
 let target=0,auto=false,drag=null,moved=false,drive=null
 const clamp=(n,max=1)=>Math.max(0,Math.min(max,n))
+// One continuous camera clock: 2.65s between records, with a low-speed reading zone.
+const passageMs=2650
+let clock=0,previousPos=0
+function positionAt(u){
+ const i=Math.floor(u),f=u-i
+ const a=2*Math.PI*f
+ return i+.14*f+.86*(f-(4*Math.sin(a)/3-Math.sin(2*a)/6)/(2*Math.PI))
+}
+function clockAt(pos){
+ let lo=Math.floor(pos),hi=lo+1
+ for(let i=0;i<22;i++){
+   const mid=(lo+hi)/2
+   if(positionAt(mid)<pos)lo=mid;else hi=mid
+ }
+ return (lo+hi)/2
+}
 function play(on){
+ if(on)clock=clockAt(state.pos)
  auto=on;icon('play',auto?'暂停':'自动穿行',auto?'pause':'play')
  $('play').setAttribute('aria-pressed',auto)
 }
@@ -207,17 +248,19 @@ function project(pos){
  $('scrub').value=clamp(pos,items.length)
  $('control').style.setProperty('--progress',clamp(pos/items.length)*100+'%')
  Array.from($('layers').children).forEach((node,i)=>{
-   const z=i===items.length-1&&pos>i?(i-pos)*.32:i-pos,on=i===nearest,near=Math.abs(z)
+   const z=i===items.length-1&&pos>i?(i-pos)*.62:i-pos,on=i===nearest,near=Math.abs(z)
    node.classList.toggle('active',on);node.tabIndex=on?0:-1
-   node.hidden=z<-.84||z>2.35
+   node.hidden=z<-.88||z>2.35
    if(node.hidden)return
-   const d=ease(clamp((near-.12)/.7)),scale=z>0?1-.54*d-.19*clamp(z-1):1+.25*d
-   const y=z>0?.491-.222*d-.08*clamp(z-1):.491+.385*d
-   const opacity=z>0?1-.39*d-.61*clamp((z-1)/1.34):1-ease(clamp((near-.32)/.46))
-   node.style.transform='translateY('+y*innerHeight+'px) scale('+scale+')'
+   const d=ease(clamp((near-.1)/.74)),recede=clamp(z-1)
+   const scale=state.reduce?1:z>0?1-.67*d-.16*recede:1+1.28*d*d
+   const y=state.reduce?.49:z>0?.491-.245*d-.085*recede:.491+.49*d*d
+   const dx=state.reduce?0:Math.sin(i*2.4+.45)*innerWidth*.105*d
+   const opacity=state.reduce?Number(on):z>0?1-.52*d-.48*clamp((z-1)/1.34):1-ease(clamp((near-.27)/.51))
+   node.style.transform='translate('+dx+'px,'+y*innerHeight+'px) scale('+scale+')'
    node.style.opacity=opacity;node.style.zIndex=items.length-i
    node.style.pointerEvents=opacity>.22?'auto':'none'
-   node.style.setProperty('--reveal',1-ease(clamp((near-.31)/.24)))
+   node.style.setProperty('--reveal',state.reduce?1:1-ease(clamp((near-.31)/.24)))
  })
 }
 function stop(){
@@ -225,14 +268,15 @@ function stop(){
  drive=null;target=state.pos
 }
 async function enter(){
- busy=true;prepare();sound.cue('dive')
+ busy=true;state.pulse=null;prepare();sound.cue('dive')
  draw.morph([cards[selected].querySelector('strong')],'burst',state.reduce)
- await animate(900,k=>{
-   state.form=1+k;state.pos=-1.86+k
-   fade($('board'),Math.max(0,1-k*2.1))
- })
- show('flight');project(-.86)
- await animate(440,k=>{project(-.86*(1-k));fade($('flight'),k)})
+ previousPos=state.pos=-1.86;state.velocity=0
+ await animate(760,k=>{
+   state.form=1+ease(clamp(k*1.18));state.pos=-1.86+.22*k+.78*k*k*k
+   layer($('board'),1-ease(clamp(k*1.78)),1+.82*k*k)
+ },k=>k)
+ show('flight');layer($('board'),1);project(-.86)
+ await animate(450,k=>{project(-.86*(1-k)**2);layer($('flight'),ease(k))},k=>k)
  busy=false;play(!state.reduce)
 }
 function travel(to,fast=false){
@@ -249,7 +293,8 @@ function advance(t,dt){
    project(target)
    if(k===1)drive=null
  }else if(auto){
-   target=clamp(state.pos+dt/(Math.abs(state.pos-Math.round(state.pos))<.27?7100:2200),items.length)
+   clock=Math.min(items.length,clock+dt/passageMs)
+   target=clock===items.length?items.length:positionAt(clock)
    project(target)
  }else if(target!==state.pos){
    const gap=target-state.pos
@@ -288,10 +333,28 @@ $('layers').onpointermove=e=>{
 function release(e){if(drag&&drag.id===e.pointerId)drag=null}
 addEventListener('pointerup',release);addEventListener('pointercancel',release)
 addEventListener('resize',()=>{layout();if(state.phase==='flight')project(state.pos)})
+// One depth parameter for both directions: the ink contours, light and text
+// reach the page together. Showing the section does not restart its motion.
+async function sheetTrip(name,dir,first=false){
+ const reward=name==='reward', source=reward?'board':'flight',sheet=$(name).firstElementChild
+ const render=p=>{
+   const page=p>.53, which=page?name:source
+   if(state.phase!==which)show(which)
+   state.form=reward?1+2*p:2+p
+   state.route=state.reduce?null:{kind:'sheet',p,dir,reward}
+   const arrival=ease(clamp((p-.53)/.47)),departure=ease(clamp(p/.42))
+   layer($(source),first?0:1-departure,1+.62*departure,departure*5)
+   layer(sheet,arrival,.43+.57*arrival,-12*(1-arrival))
+   if(first)$('scene').style.opacity=ease(clamp(p/.27))
+ }
+ state.pulse=null;document.body.dataset.travel='sheet'
+ render(dir>0?0:1)
+ await animate(reward?980:dir>0?840:610,k=>render(dir>0?k:1-k),k=>k)
+ layer($(source),1);layer(sheet,1);state.route=null;delete document.body.dataset.travel
+}
 async function summary(){
  if(busy)return
  busy=true;stop();sound.cue('found')
- await animate(460,k=>{state.form=2+k;fade($('flight'),1-k)})
  const s=sections[selected]
  $('summary').querySelector('h2').textContent=s.title
  $('summary').querySelector('p').textContent=s.brief
@@ -300,7 +363,8 @@ async function summary(){
    b.innerHTML='<span>'+num(i+1)+'</span>'+it.title+'<b>＋</b>'
    b.onclick=()=>details(it);return b
  }))
- show('summary');$('summary').firstElementChild.scrollTop=0;busy=false
+ $('summary').firstElementChild.scrollTop=0
+ await sheetTrip('summary',1);busy=false
 }
 
 async function rewind(collect){
@@ -308,21 +372,26 @@ async function rewind(collect){
  busy=true;stop();drag=null
  const from=state.pos,origin=state.phase,id=sections[selected].id,newRecord=collect&&!done.has(id)
  sound.cue('return')
- if(origin==='summary'){
-   await animate(185,k=>{state.form=3-k;fade($('summary'),1-k)})
-   show('flight');fade($('flight'),1);fade($('summary'),1)
- }
  $('control').hidden=$('fast').hidden=true
- await animate(490+from*18,k=>{
-   project(from-(from+.94)*k)
-   state.form=2-clamp((k-.35)/.65)
-   fade($('flight'),clamp((1-k)*2))
+ if(origin==='summary')await sheetTrip('summary',-1)
+ // Keep the passage fully open until the final segment of the reverse trip.
+ state.rewinding=true
+ await animate(820+from*42,k=>{
+   project(from-(from+1.35)*k)
+   state.form=2-ease(clamp((k-.69)/.31))
+   layer($('flight'),clamp((1-k)*3.5),1-.42*k,-8*k)
  },accelerate)
+ state.rewinding=false;state.velocity=0;previousPos=0
  $('control').hidden=$('fast').hidden=false
  if(newRecord)done.add(id)
  state.pos=state.progress=0;selected=-1;state.focus=0;show('board')
- await animate(130,k=>fade($('board'),k))
+ layer($('flight'),1);layer($('board'),0,1.23)
+ await animate(220,k=>layer($('board'),k,1+.23*(1-k)))
  if(newRecord){
+   const newly=cards[sections.findIndex(section=>section.id===id)]
+   newly.classList.add('fresh');$('percent').classList.add('fresh')
+   clearTimeout(state.flashTimer)
+   state.flashTimer=setTimeout(()=>{cards.forEach(c=>c.classList.remove('fresh'));$('percent').classList.remove('fresh')},1700)
    sound.cue('found')
    if(done.size===sections.length)return openReward(true)
  }
@@ -333,13 +402,13 @@ async function back(){
  if(busy)return
  if(state.phase==='summary'||state.phase==='flight')return rewind(state.phase==='summary')
  if(state.phase==='reward'){
-   busy=true;await animate(350,k=>{state.form=3-2*k;fade($('reward'),1-k)})
-   show('board');busy=false;$('seal').focus({preventScroll:true});return
+   busy=true;sound.cue('return');await sheetTrip('reward',-1)
+   busy=false;$('seal').focus({preventScroll:true});return
  }
  if(selected!==-1)return focusCard(-1)
  if(state.phase==='gate')return
- busy=true;await animate(470,k=>{state.form=1-k;fade($('board'),1-k)})
- show('gate');fade($('gate'),1);busy=false
+ busy=true;sound.cue('return');await irisTrip(-1);busy=false
+ $('eye').focus({preventScroll:true})
 }
 $('back').onclick=back
 $('brand').onclick=async()=>{
@@ -362,19 +431,60 @@ addEventListener('keydown',e=>{
    else if(state.phase==='summary')rewind(true)
  }
 })
+const historyLayers=[]
+let panelRun=0,panelOrigin=[.5,.48]
+function panelMotion(dir,after){
+ const dialog=$('panel'),run=++panelRun,ms=dir>0?510:410
+ pulse('panel',dir,ms,panelOrigin)
+ function paint(p){
+   const q=ease(clamp((p-.22)/.78))
+   dialog.style.setProperty('--shade',String(.76*ease(p)))
+   dialog.style.opacity=q
+   dialog.style.transform=state.reduce?'':`translateY(${(panelOrigin[1]-.5)*42*(1-q)}vh) scale(${.37+.63*q})`
+   document.querySelector('main').style.opacity=1-.78*ease(p)
+ }
+ const finish=()=>{if(run!==panelRun)return;paint(dir>0?1:0);after?.()}
+ if(state.reduce){finish();return}
+ paint(dir>0?0:1)
+ animate(ms,k=>{if(run===panelRun)paint(dir>0?k:1-k)},k=>k).then(finish)
+}
 function panel(title,html){
  if(busy)return
  if(state.phase==='flight')stop()
+ const modal=$('panel'),active=document.activeElement
+ if(modal.open){
+   historyLayers.push({nodes:Array.from($('body').childNodes),title:$('caption').textContent,scroll:modal.scrollTop,focus:active,origin:panelOrigin})
+ }else historyLayers.length=0
+ const r=active?.getBoundingClientRect()
+ panelOrigin=r&&active!==document.body&&r.width?[clamp((r.x+r.width/2)/innerWidth),clamp((r.y+r.height/2)/innerHeight)]:[.5,.48]
  sound.cue('open')
  $('caption').textContent=title;$('body').innerHTML=html
- if(!$('panel').open)$('panel').showModal()
- $('panel').scrollTop=0
+ if(!modal.open)modal.showModal()
+ modal.scrollTop=0;panelMotion(1)
 }
-$('closePanel').onclick=()=>$('panel').close()
+function closeLayer(){
+ const modal=$('panel')
+ if(!modal.open||modal.dataset.closing)return
+ modal.dataset.closing='1';sound.cue('return')
+ panelMotion(-1,()=>{
+   delete modal.dataset.closing
+   const prev=historyLayers.pop()
+   if(prev){
+     $('body').replaceChildren(...prev.nodes);$('caption').textContent=prev.title
+     modal.scrollTop=prev.scroll;prev.focus?.focus({preventScroll:true});panelOrigin=prev.origin
+     modal.style.opacity='1';modal.style.transform='';modal.style.setProperty('--shade','.76')
+     document.querySelector('main').style.opacity='.22'
+   }else{
+     modal.close();modal.style.removeProperty('transform');document.querySelector('main').style.opacity=''
+   }
+ })
+}
+$('closePanel').onclick=closeLayer
+$('panel').oncancel=e=>{e.preventDefault();closeLayer()}
 $('panel').onclick=e=>{
  if(e.target!==$('panel'))return
  let r=$('panel').getBoundingClientRect()
- if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('panel').close()
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeLayer()
 }
 function details(it){
  const li=xs=>'<ul>'+xs.map(x=>'<li>'+x+'</li>').join('')+'</ul>'
@@ -426,15 +536,26 @@ document.addEventListener('pointerover',e=>{
 })
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.phase==='flight')stop()})
 document.addEventListener('deskPresence',event=>{if(!event.detail.active&&state.phase==='flight'&&!busy)stop()})
-let last=0
+let last=0,nearScreen=true
+document.addEventListener('deskPresence',e=>{nearScreen=e.detail.active})
 function frame(t){
- if(!document.hidden&&t-last>=(state.reduce&&!busy&&!drive&&!auto&&target===state.pos?100:15)){
-   const dt=Math.min(66,t-last);last=t
-   advance(t,dt)
-   const goal=selected>=0&&state.phase==='board'?1:0
-   state.focus+=(goal-state.focus)*(1-Math.exp(-dt/125))
-   draw(state,t)
- }
+ // A transient draw failure must not cancel every subsequent frame.
  requestAnimationFrame(frame)
+ if(document.hidden||innerWidth<32||innerHeight<32)return
+ const interval=state.reduce&&!busy&&!drive&&!auto&&target===state.pos?100:nearScreen||busy?15:40
+ if(t-last<interval)return
+ const dt=Math.min(66,t-last);last=t
+ advance(t,dt)
+ // Signed, measured speed unifies auto, buttons, wheel, touch and reverse playback.
+ const speed=(state.pos-previousPos)*1000/Math.max(1,dt)
+ previousPos=state.pos
+ const old=state.velocity||0
+ const next=Math.max(-6,Math.min(6,speed))
+ state.velocity=state.reduce||state.form<=1||state.form>=3?0:
+   old*next<0?next:old+(next-old)*(1-Math.exp(-dt/55))
+ if(Math.abs(state.velocity)<.002)state.velocity=0
+ const goal=selected>=0&&state.phase==='board'?1:0
+ state.focus+=(goal-state.focus)*(1-Math.exp(-dt/125))
+ draw(state,t)
 }
 show('gate');requestAnimationFrame(frame)

@@ -26,7 +26,8 @@ createServer(async(req,res)=>{
       res.writeHead(404).end();return;
     }
     const file=await fs.promises.realpath(path.join(root,...parts));
-    if(!file.startsWith(root+path.sep)){res.writeHead(404).end();return;}
+    const local=path.relative(root,file);
+    if(!local||local==='..'||local.startsWith('..'+path.sep)||path.isAbsolute(local)){res.writeHead(404).end();return;}
     const {size}=await fs.promises.stat(file);
     const headers={'Content-Type':type,'Cache-Control':'no-store'};
     if(req.method==='HEAD'){res.writeHead(200,{...headers,'Content-Length':size}).end();return;}

@@ -11,7 +11,7 @@
     link.className='standaloneDesk';link.textContent='↙ 返回桌面';
     const update=()=>{
       host.hash=location.hash;
-      if(archive)host.searchParams.set('site','archive');
+      if(!archive)host.searchParams.set('site','portfolio');
       link.href=host.href;
     };
     update();

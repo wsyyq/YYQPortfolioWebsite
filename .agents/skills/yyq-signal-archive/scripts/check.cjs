@@ -5,7 +5,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
  const p=await browser.newPage({viewport:{width:1366,height:768}}),errors=[]
  p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
  p.setDefaultTimeout(6000)
- const wait=()=>p.waitForFunction(()=>!busy)
+ const wait=()=>p.waitForFunction(()=>!busy&&!document.querySelector('#panel').dataset.closing,null,{timeout:12000})
  const click=async selector=>{await wait();await p.locator(selector).click();await wait()}
  const capture=async title=>{if(!process.env.PREVIEW)return;await p.waitForTimeout(650);await p.screenshot({path:path.join(process.env.PREVIEW,'线流-'+title+'.jpg'),quality:93})}
  await p.context().setOffline(true)

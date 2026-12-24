@@ -11,7 +11,11 @@ async function check(){
     const start=await browser.newPage({viewport:{width:1440,height:900},offline:entry.startsWith('file:')});
     await start.goto(entry);
     await start.waitForSelector('#display[data-frame="ready"]');
-    const home=start.frameLocator('iframe').locator('.home:not(.byCity)');
+    assert.equal(await start.locator('iframe').getAttribute('title'),'回溯档案');
+    const home=start.frameLocator('iframe').locator('#eye:enabled');
+    assert.match(await start.locator('.plate').evaluate(el=>getComputedStyle(el).backgroundImage),/studio-v2\.png/);
+    const ratio=(await start.locator('#display').boundingBox()).width/1440;
+    assert(ratio>.38&&ratio<.42,'Desktop projection should occupy approximately 40%');
     await home.waitFor();
     await start.locator('#openScreen').click();
     await start.locator('#showDesk').waitFor();
@@ -22,7 +26,8 @@ async function check(){
       page.setDefaultTimeout(9000);
       const errors=[];
       page.on('pageerror',err=>{errors.push(err.message);console.error(err.message)});
-      await page.goto(entry+'#projects/2');
+      const classic=new URL(entry);classic.searchParams.set('site','portfolio');classic.hash='projects/2';
+      await page.goto(classic.href);
       const display=page.locator('#display');
       const dock=page.locator('#showDesk');
       const screen=page.frameLocator('iframe');
@@ -77,6 +82,7 @@ async function check(){
       await settleArchive();
       await screen.locator('#fast').click();
       await screen.locator('#summary:not([hidden])').waitFor();
+      await settleArchive();
       await screen.locator('#collect').click();
       await screen.locator('.clue.done').waitFor();
       await settleArchive();
@@ -108,7 +114,7 @@ async function check(){
     }
     if(entry.startsWith('http:')){
       const restricted=await browser.newPage();
-      const filter='**/portfolio.html*';
+      const filter='**/archive/index.html*';
       await restricted.route(filter,async route=>{
         const response=await route.fetch();
         await route.fulfill({response,headers:{...response.headers(),'x-frame-options':'DENY'}});

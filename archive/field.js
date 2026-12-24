@@ -6,7 +6,7 @@ function createField(canvas){
  const rand=n=>Math.abs(sin(n*23.57+1)*2345.74)%1
  const mix=(a,b,k)=>a+(b-a)*k
  addEventListener('pointermove',e=>{
-   if(e.pointerType==='touch')return
+   if(e.pointerType==='touch'||innerWidth<32||innerHeight<32)return
    pointerX=e.clientX/innerWidth;pointerY=e.clientY/innerHeight;light=1
  })
  function line(a,b,c,d,alpha=.5,width=.75){
@@ -98,6 +98,58 @@ function createField(canvas){
    })
    shine(tx,ty,u*.16,k*k*.9)
  }
+ // Each symbol has its own clock; no full-frame random flashes or changes to DOM text.
+ const alphabet='01/|:·+<>=?%#[]{}QY_»∆∴×'
+ const code=(seed,time)=>alphabet[Math.floor(rand(139*seed+Math.floor(time*(4+rand(seed)*6)))*alphabet.length)]
+ function residue(s){
+   if(s.reduce||s.merge||s.form>1.02||s.pull>.04||!['gate','board'].includes(s.phase))return
+   const gate=s.phase==='gate', small=w<700, n=small?10:22
+   const cx=w/2,cy=h*(gate?.477:small?.555:.505),radius=gate?min(w*(small?.416:.206),h*.4):min(w*(small?.19:.205),h*.323)
+   g.save();g.textAlign='center';g.textBaseline='middle';g.font=(small?10:12)+'px Consolas,monospace'
+   g.globalAlpha=1-s.focus*.87
+   for(let i=0;i<n;i++){
+     const a=i*2.39996+t*(.08+.03*rand(i)),dist=.85+rand(14+i)*.54
+     let xx=cx+cos(a)*radius*dist*(gate?1.09:.98),yy=cy+sin(a)*radius*dist*(gate?.78:1.05)
+     if(gate&&Math.abs(xx-cx)>.73*radius&&Math.abs(yy-cy)<radius*.36)continue
+     if(yy<h*.155||yy>h*.812)continue
+     const delta=Math.hypot(x*w-xx,y*h-yy),push=max(0,1-delta/(u*.26))
+     xx+=(xx-x*w)*push*.26;yy+=(yy-y*h)*push*.26
+     const a1=.23+.24*(1+sin(i*7+t*2.35))*.5+push*.45
+     g.fillStyle=`rgba(238,238,238,${a1})`
+     const num=small?2:2+Math.floor(rand(i)*4)
+     let text='';for(let j=0;j<num;j++)text+=code(i*12+j,t)
+     g.fillText(text,xx,yy)
+     if(i%3===1)line(xx+15,yy,xx+21+rand(i)*17,yy,a1*.7,.6)
+   }
+   if(gate){
+     const r=radius*.52,px=cx+(x-.5)*r*.15,py=cy+(y-.5)*r*.12
+     g.translate(px,py)
+     for(let k=0;k<96;k++){
+       const a=k*tau/96+t*.035, len=k%12===0?8:k%4===0?4:1.5
+       line(r*cos(a),r*sin(a),(r+len)*cos(a),(r+len)*sin(a),k%12===0?.78:.32,.7)
+     }
+     for(let j=0;j<3;j++){
+       g.beginPath();const a=t*.16+j*tau/3
+       g.arc(0,0,max(0,r-5),a,a+.9+.22*j);stroke(.44,.55)
+     }
+   }
+   g.restore()
+ }
+ function decodeBand(start,end,p,now,mode){
+   const sw=mode==='switch',phase=sw?p:p*1.58
+   if(phase<.06||phase>.9)return
+   const amount=sin(PI*(phase-.06)/.84),k=sw?1-(1-p)**3:phase*.65
+   const dx=mix(start[0],end[0],k),dy=mix(start[1],end[1],k),sz=mix(start[3],end[3],k),width=mix(start[2],end[2],k)
+   const fs=min(29,max(11,sz*.45)),num=min(42,max(5,Math.round(width/(fs*.64))))
+   g.save();g.textAlign='center';g.textBaseline='middle';g.font='400 '+fs+'px Consolas,monospace'
+   for(let i=0;i<num;i++){
+     const f=(i+.5)/num-.5,band=sin(f*7+phase*4)*sz*.45,xx=dx+f*width*(1+.47*amount),yy=dy+band*amount+(rand(i)-.5)*sz*.44
+     g.fillStyle=`rgba(248,248,248,${amount*(.55+.45*rand(7+i))})`
+     g.fillText(code(i+72,now/590),xx,yy)
+     if(i%3===0)line(xx,yy-fs*.63,xx+amount*fs*1.7,yy-fs*.63,.45*amount,.7)
+   }
+   g.restore()
+ }
  function lettering(now,s){
    for(const [el,flow] of flows){
      const {mode,start,from,rect}=flow,swap=mode==='switch',sink=mode==='sink'
@@ -138,25 +190,123 @@ function createField(canvas){
        g.moveTo(X-a,Y-b);g.lineTo(X+a,Y+b)
      }
      const thickness=max(.72,(out?dest:rect)[3]/44)
-     stroke(.92,sink?mix(thickness,.55,min(1,p*3)):thickness);g.restore()
+     stroke(.92*(1-.52*sin(PI*p)**2),sink?mix(thickness,.55,min(1,p*3)):thickness);g.restore()
+     const aim=swap?dest:sink?[w*.5,h*.477,24,12]:[rect[0],rect[1],rect[2]*1.9,rect[3]]
+     decodeBand(rect,aim,p,now,mode)
    }
+ }
+ // Depth is a function of timeline position, never a free-running particle clock.
+ // A stroke's bright tip sits at the present depth; its tail samples the past.
+ const fibres=Array.from({length:224},(_,i)=>({angle:i*2.399963,depth:rand(i+706),drift:rand(i+75)-.5,weight:rand(i+97)}))
+ function passage(s,dive,end){
+   if(s.reduce||!dive||end>=1||s.phase==='reward')return
+   const velocity=s.velocity||0, intensity=min(1,Math.abs(velocity)/(s.rewinding?4.8:1.05)),direction=Math.sign(velocity)
+   const n=w<700?104:fibres.length, travel=s.pos*.64
+   const cx=w*(.5+.027*sin(s.pos*.99))+(x-.5)*u*.125
+   const cy=h*.265+u*.035*sin(s.pos*.81)+(y-.5)*u*.075
+   const extent=Math.hypot(w,h)*.77
+   g.save();g.globalAlpha=dive*(1-end)*(1-end)
+   // Sparse longitudinal guide filaments reveal the tunnel even when paused.
+   for(let i=0;i<24;i++){
+     const a=i*tau/24+s.pos*.085, k=.09*sin(a*3+s.pos*.41)
+     g.beginPath();g.moveTo(cx+cos(a)*u*.044,cy+sin(a)*u*.044)
+     g.quadraticCurveTo(cx+cos(a+k)*extent*.34,cy+sin(a+k)*extent*.34,cx+cos(a-k*.33)*extent,cy+sin(a-k*.33)*extent)
+     stroke(.075+.13*intensity,.65)
+   }
+   for(let i=0;i<n;i++){
+     const f=fibres[i],z=((f.depth+travel)%1+1)%1
+     const fade=min(1,z*8,(1-z)*6),r=u*.045+extent*z*z*z
+     const angle=f.angle+.085*s.pos+f.drift*.28*z
+     const length=(.004+.17*intensity**1.25)*(.56+.86*f.weight)
+     const past=max(0,min(1,z-direction*length)),r0=u*.045+extent*past**3
+     const a0=angle-(z-past)*(.134+f.drift*.28)
+     const X=cx+r*cos(angle),Y=cy+r*sin(angle),X0=cx+r0*cos(a0),Y0=cy+r0*sin(a0)
+     if(X<0&&X0<0||X>w&&X0>w||Y<0&&Y0<0||Y>h&&Y0>h)continue
+     const lum=fade*(.18+.78*intensity)*(.36+.64*f.weight)
+     const thick=.42+f.weight*.63+intensity*.65*z
+     // Three tapering sections instead of a full-screen blur or per-ray gradient.
+     const dx=X-X0,dy=Y-Y0
+     line(X0,Y0,X0+dx*.55,Y0+dy*.55,lum*.22,thick*.65)
+     line(X0+dx*.55,Y0+dy*.55,X-dx*.13,Y-dy*.13,lum*.54,thick*.87)
+     line(X-dx*.13,Y-dy*.13,X,Y,lum,thick)
+     if(f.weight>.53)dot(X,Y,thick*.83,lum)
+   }
+   shine(cx,cy,u*(.047+.093*intensity),.17+.34*intensity)
+   g.restore()
+ }
+ // Screen-space projection of one reversible passage. Increasing p always moves
+ // towards the observer; only a return traverses these coordinates backwards.
+ const smooth01=v=>{const q=min(1,max(0,v));return q*q*(3-2*q)}
+ function portal(p,dir,cx,cy,kind,alpha){
+   if(alpha<=.001)return
+   const eye=kind==='iris',wide=kind==='sheet',N=w<700?62:114
+   const distance=p*(eye?1.72:wide?1.07:.84),extent=Math.hypot(w,h)*.74
+   const at=z=>u*.014+extent*(Math.exp(z*3.65)-1)/37.47
+   g.save();g.globalAlpha=alpha
+   for(let j=0;j<19;j++){
+     const q=(j/19+distance)%1,r=at(q),angle=.13*distance+.36*q
+     g.beginPath();g.ellipse(cx,cy,r*(1+.08*q),r,angle,0,tau)
+     stroke((j%5===0?.4:.135)*sin(q*PI),.46+q*.74)
+   }
+   for(let j=0;j<N;j++){
+     const f=fibres[j],z=(f.depth+distance)%1
+     const a=f.angle+f.drift*.24+.11*z
+     const z0=min(1,max(0,z-dir*(.055+.17*f.weight)))
+     const r=at(z),r0=at(z0),a0=a+.11*(z0-z)
+     const X=cx+cos(a)*r,Y=cy+sin(a)*r,X0=cx+cos(a0)*r0,Y0=cy+sin(a0)*r0
+     const xm=mix(X0,X,.72),ym=mix(Y0,Y,.72),strength=(.35+.62*f.weight)*min(1,z*10,(1-z)*8)
+     line(X0,Y0,xm,ym,strength*.37,.52+z*.34)
+     line(xm,ym,X,Y,strength,.62+z*.95)
+   }
+   if(inkLevel>120)shine(cx,cy,u*.13,.23)
+   g.restore()
+ }
+ function throughEye(s,route){
+   const p=route.p, size=min(w*(w<700?.416:.206),h*.4), pupil=size*.405*.345
+   const cx=w/2,cy=h*.477,aim=smooth01(p/.28)
+   const ox=x,oy=y
+   x=mix(ox,.5,aim);y=mix(oy,.5,aim)
+   // Scale the iris until the pupil covers the furthest corner. The next scene
+   // appears inside the hole on a separate plane, never by shrinking the eye.
+   const limit=Math.hypot(w*.51,h*.54)/pupil*1.08
+   const scale=Math.pow(limit,min(1,(p/.73)**1.65))
+   const radius=pupil*scale
+   if(p<.73){
+     g.save();g.translate(cx,cy);g.scale(scale,scale);g.translate(-cx,-cy)
+     shape({...s,form:0,focus:0,zoom:0,pull:0,aperture:p},0);g.restore()
+   }
+   const arrived=smooth01((p-.5)/.5)
+   g.save();g.beginPath();g.arc(cx,cy,radius,0,tau);g.clip()
+   g.fillStyle=`rgba(5,5,5,${smooth01(p/.24)})`;g.fillRect(0,0,w,h)
+   if(arrived>0){
+     const scaleIn=.055+.945*arrived
+     g.save();g.translate(cx,cy);g.scale(scaleIn,scaleIn);g.translate(-cx,-cy)
+     g.globalAlpha=arrived;shape({...s,form:1,focus:0,pull:0},0);g.restore()
+   }
+   portal(p,route.dir,cx,cy,'iris',smooth01(p/.29)*(1-smooth01((p-.65)/.35)))
+   g.restore();x=ox;y=oy
  }
  function shape(s,loss){
    const m=s.form,open=min(1,m),dive=max(0,min(1,m-1)),end=max(0,m-2)
    const small=w<700,focus=s.focus,travel=s.pos
    const centerX=w*.5,centerY=h*mix(mix(.477,small?.555:.505,open),.5,end)
    const eye=min(w*(small?.416:.206),h*.4),orb=min(w*(small?.19:.205),h*.323)
-   const scroll=(travel*.167%1+1)%1,dx=(x-.5)*u,dy=(y-.5)*u
-   const count=small?72:108
+   const scroll=((travel*.64+end*.48)%1+1)%1,dx=(x-.5)*u,dy=(y-.5)*u
+   const count=small?56:104
+   const rush=s.reduce?0:min(1,Math.abs(s.velocity||0)/1.24)
+   const apertureX=w*.027*sin(travel*.99)+dx*.125
+   const apertureY=h*(.265-(small?.555:.505))+u*.035*sin(travel*.81)+dy*.075
    for(let i=0;i<count;i++){
      const f=i/count,k=f*tau,v=f*2-1
      const depth=(f+scroll)%1,twist=.13*t+.25*travel+depth*2.2
-     const radius=u*.105*Math.exp(depth*2.46)
+     const radius=u*.048*Math.exp(depth*(3.28+.26*rush))
      const spin=k*.65+t*.22,tilt=sin(k+t*.3)
      const alpha=mix(mix(.15+.55*(1-f)**2,.28+.37*Math.abs(v),open),sin(PI*depth)**.6*.57,dive)
      const offset=sin(t*.37+k*1.4)*.048
      g.beginPath()
-     let j=0,release=0,tx,ty,vx,vy
+     // Each depth ring unfurls as a continuous contour at the paper margins.
+     const band=depth, rim=w*(w<700?.463+.105*band:.343+.245*band)
+     const rise=h*(1.32+.25*band),bow=u*.012*sin(t*.24+band*2)
      for(const [a,c,b,b3,c2] of angles){
        let ax=0,ay=0
        if(open<1){
@@ -173,8 +323,8 @@ function createField(canvas){
        }
        if(dive){
          const r=radius*(1+.102*sin(4*a+twist*2)+.095*cos(3*a+twist*4))
-         const hx=r*c*(1.14+.09*sin(twist))+dx*(.18-.32*depth)
-         const hy=r*b+u*(offset*.6-.245*(1-depth)**2)+dy*(.12-.26*depth)
+         const hx=r*c*(1.14+.09*sin(twist))+apertureX*(1-depth)-dx*.13*depth
+         const hy=r*b+apertureY*(1-depth**1.5)+u*offset*.46*depth-dy*.13*depth
          const amount=dive
          ax=mix(ax,hx,amount);ay=mix(ay,hy,amount)
        }
@@ -183,34 +333,20 @@ function createField(canvas){
          const scale=1-s.pull*.42
          ;[ax,ay]=[scale*(ax*cos(bend)-ay*sin(bend)),scale*(ay*cos(bend)+ax*sin(bend))]
        }
-       // Split the ring into short arcs. Keep a stable destination per arc so
-       // reversing the scrubber reassembles the same fibres, without popping.
        if(loss>0){
-         const part=j%12
-         if(j&&part===0&&!release)g.lineTo(centerX+ax,centerY+ay)
-         if(!part){
-           const id=i*37+j/12
-           release=min(1,max(0,(loss-.68*rand(id))/.32))
-           release=release*release*(3-2*release)
-           const theta=rand(id+401)*tau+t*.09*sin(id)
-           const length=(.009+.061*rand(id+173))*u
-           vx=cos(theta)*length;vy=sin(theta)*length
-           tx=w*(rand(id+381)-.5)+u*.04*sin(t*.42+id)
-           ty=h*(rand(id+283)-.5)+u*.055*cos(t*.31+id)
-         }
-         ax=mix(ax,tx+vx*(part/11-.5),release)
-         ay=mix(ay,ty+vy*(part/11-.5),release)
-         if(!part)g.moveTo(centerX+ax,centerY+ay)
+         const sideX=c*(rim+bow*b+u*.022*sin(b*4+band*2))
+         ax=mix(ax,sideX,loss);ay=mix(ay,b*rise,loss)
        }
-       g.lineTo(centerX+ax,centerY+ay);j++
+       g.lineTo(centerX+ax,centerY+ay)
      }
-     if(!loss)g.closePath()
-     stroke(mix(alpha*(1-focus*.78),.105+.29*rand(i),loss),i%13===0?1.05:.64)
+     g.closePath()
+     const paperInk=(.05+.19*sin(PI*band)**2)*(.52+.48*cos(5*PI*band)**2)*min(1,band*12,(1-band)*12)
+     stroke(mix(alpha*(1-focus*.78),paperInk,loss),i%13===0?1.05:.64)
    }
    if(open<1)iris(centerX,centerY,eye,s,1-open)
    if(dive>0&&end<1){
      g.save();g.globalAlpha=dive*(1-end)*(1-loss)
-     const holeX=w*.5+dx*.18,holeY=h*.255+dy*.12
+     const holeX=centerX+apertureX,holeY=centerY+apertureY
      shine(holeX,holeY,75,.24)
      for(let j=0;j<3;j++){
        g.beginPath();g.moveTo(holeX,holeY)
@@ -227,8 +363,9 @@ function createField(canvas){
    g.translate((x-.5)*r*.19,(y-.5)*r*.16)
    const shineLevel=s.ready?1:.23
    g.globalAlpha=alpha*shineLevel
-   for(let i=0;i<810;i++){
-     const a=i*tau/810,inner=r*(.365+.15*rand(i)),outer=r*(.68+.32*rand(i+22))
+   const spokes=w<700?420:810
+   for(let i=0;i<spokes;i++){
+     const a=i*tau/spokes,inner=r*(.365+.15*rand(i)),outer=r*(.68+.32*rand(i+22))
      const b=a+pull*.91+.06*sin(13*a+t*.46)+.065*sin(34*a-t*.2)
      g.beginPath();g.moveTo(inner*cos(a+pull*1.45),inner*sin(a+pull*1.45))
      g.quadraticCurveTo(r*.68*cos(b),r*.68*sin(b),outer*cos(a),outer*sin(a))
@@ -281,16 +418,22 @@ function createField(canvas){
  function draw(s,now){
    t=s.reduce?0:now/1000
    w=innerWidth;h=innerHeight;u=min(w,h)
-   const ratio=min(1.65,devicePixelRatio)
+   // Embedded previews can collapse for a frame. Keep the last usable bitmap.
+   if(u<32 || g.isContextLost?.())return
+   const ratio=min(1.65,devicePixelRatio||1)
    if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){
      canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio)
    }
    g.setTransform(ratio,0,0,ratio,0,0)
    const end=max(0,s.form-2)
-   const loss=s.progress*.86+(1-s.progress*.86)*end
-   if(loss){
-     const sky=g.createRadialGradient(w*.5,h*.26,0,w*.5,h*.26,Math.hypot(w,h)*.75)
-     const gray=v=>'hsl(0 0% '+mix(2+v*s.progress,97,end)+'%)'
+   // Keep the tunnel intact through the records. Open onto paper only near the exit.
+   const release=smooth01((s.progress-.63)/.37)
+   const route=s.reduce?null:s.route
+   const loss=mix(.13*release,1,smooth01(end))
+   if(release||end){
+     const centerY=mix(.265,.48,smooth01(end))
+     const sky=g.createRadialGradient(w*.5,h*centerY,0,w*.5,h*centerY,Math.hypot(w,h)*(.65+.38*end))
+     const gray=v=>'hsl(0 0% '+mix(2+v*release,97,smooth01(end))+'%)'
      sky.addColorStop(0,gray(96));sky.addColorStop(.27,gray(53));sky.addColorStop(1,gray(9))
      g.fillStyle=sky
    }else g.fillStyle='#050505'
@@ -300,9 +443,16 @@ function createField(canvas){
    document.body.classList.toggle('paper',dark)
    inkLevel=Math.round(mix(246,14,end))
    x=s.reduce?.5:mix(x,pointerX,.073);y=s.reduce?.5:mix(y,pointerY,.073)
-   for(let i=0;i<260;i++)dot(w*rand(i),h*rand(i+366),.25+rand(100+i)*.72,.26+.19*sin(i+t*.66))
+   if(route?.kind==='iris'){
+     throughEye(s,route)
+     if(route.p>.68){
+       g.save();g.globalAlpha=smooth01((route.p-.68)/.32);connections(s);g.restore()
+     }
+     lettering(now,s);return
+   }
+   const dust=(1-loss)*(1-loss)
+   if(dust>.01)for(let i=0;i<180;i++)dot(w*rand(i),h*rand(i+366),.25+rand(100+i)*.72,dust*(.26+.19*sin(i+t*.66)))
    g.save()
-   if(s.zoom){g.translate(w/2,h*.477);g.scale(1+s.zoom,1+s.zoom);g.translate(-w/2,-h*.477)}
    if(s.merge){
      const p=s.merge.k,[tx,ty]=box(s.merge.seal)
      g.translate((tx-w/2)*p,(ty-h/2)*p)
@@ -310,10 +460,26 @@ function createField(canvas){
      g.globalAlpha=(1-p)**2
    }
    shape(s,loss);g.restore()
+   if(s.form>1&&s.form<3&&(s.phase==='flight'||s.phase==='board'||s.phase==='summary')){
+     passage(s,min(1,s.form-1),end)
+   }
+   if(route?.kind==='sheet'){
+     const p=route.p
+     portal(p,route.dir,w*.5,h*mix(route.reward?.5:.265,.48,smooth01(p)),'sheet',sin(PI*p)**2*(1-smooth01((p-.56)/.37)))
+   }
+   if(s.pulse&&!s.reduce){
+     const {kind,dir,origin,start,ms}=s.pulse,q=max(0,(now-start)/ms)
+     if(q>=1)s.pulse=null
+     else{
+       const p=dir>0?q:1-q, k=smooth01(p)
+       portal(p,dir,w*mix(origin[0],.5,k),h*mix(origin[1],.48,k),kind,sin(PI*p)**2)
+     }
+   }
    inkLevel=246
    if(loss){
      const veil=g.createLinearGradient(0,0,0,h)
-     const tint=a=>'rgba('+ (dark?'247,247,247,':'5,5,5,')+a*loss+')'
+     const tone=Math.round(mix(5,247,smooth01(end)))
+     const tint=a=>`rgba(${tone},${tone},${tone},${a*loss})`
      veil.addColorStop(0,tint(.94));veil.addColorStop(.12,tint(.64))
      veil.addColorStop(.27,tint(0));veil.addColorStop(.74,tint(0))
      veil.addColorStop(.9,tint(.57));veil.addColorStop(1,tint(.83))
@@ -332,7 +498,8 @@ function createField(canvas){
        }
      }
    }
-   if(!loss&&!s.merge)edge(s)
+   if(!loss&&!s.merge&&!route)edge(s)
+   if(!route)residue(s)
    lettering(now,s)
    if(light&&!s.reduce){
      shine(x*w,y*h,u*.21,.08)

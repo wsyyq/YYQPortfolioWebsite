@@ -1,0 +1,77 @@
+@font-face{font-family:Manrope;src:url(../fonts/manrope-light.woff2) format('woff2');font-weight:300;font-display:swap}
+@font-face{font-family:Bodoni;src:url(../fonts/bodoni-italic.woff2) format('woff2');font-style:italic;font-weight:500;font-display:swap}
+:root{--gold:#e9d5a8;--display:Manrope,Source,sans-serif;--serif:Song,'Songti SC','SimSun',serif;--mono:'Cascadia Mono',Consolas,monospace;--margin:clamp(24px,4.8vw,126px);--rule:#ffffff38}
+#brand svg.yyq-mark{width:62px;height:auto;flex:none;color:#f0efeb}
+/* On paper the header is inverted; #eaeaea resolves to the supplied #151515. */
+.paper #brand svg.yyq-mark{color:#eaeaea}
+@media(max-width:700px){#brand svg.yyq-mark{width:42px}}
+@media(max-width:360px){#brand svg.yyq-mark{width:32px}}
+#brand{font:300 17px Manrope,sans-serif;letter-spacing:-.05em}
+#brand:hover svg{scale:1.05}#brand:hover .yyq-mark path{animation:none;stroke-dasharray:none}
+#classic{font-size:12px;color:#b9b9bb;letter-spacing:.11em}
+body:not(.paper) :is(header,footer){color:#f0efeb}
+:is(header,footer)::after{content:'';position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,#fff4,transparent 29% 71%,#fff4);pointer-events:none}
+header::after{bottom:3px}footer::after{top:3px}
+#gate h1{font-size:min(8.85vw,16.5vh);padding:0 5.2vw;line-height:1.18;letter-spacing:-.089em;mix-blend-mode:screen}
+h1 span{position:relative;white-space:nowrap}
+h1 span:nth-child(2){font:italic 500 .94em/1.2 Bodoni,'Times New Roman',serif;letter-spacing:-.079em;margin-right:.04em}
+h1 span::after{content:attr(data-echo);position:absolute;inset:0;color:#efefef;pointer-events:none;clip-path:inset(38% 0 56%);opacity:0;animation:breakup 4.2s steps(1) infinite}
+h1 span:nth-child(2)::after{animation-delay:-2.1s}
+@keyframes breakup{0%,24%,38%,62%,100%{opacity:0}18%,58%{opacity:.62;transform:translateX(-.09em);clip-path:inset(33% 0 62%)}20%,60%{opacity:.5;transform:translateX(.08em);clip-path:inset(68% 0 28%)}22%{opacity:.72;transform:translateX(.04em);clip-path:inset(51% 0 47%)}}
+.indexCap,#reader{position:absolute;display:flex;align-items:center;justify-content:center;width:100%;gap:18px;pointer-events:none;font:11px/1 var(--mono);letter-spacing:.18em;color:#b5b5b7}
+.indexCap{top:calc(var(--edge) * .5);transform:translateY(-50%)}
+.indexCap i{height:1px;width:3vw;background:#fff5}
+#reader{top:67%;opacity:0;transition:opacity .36s,transform .36s;transform:translateY(6px);font:12px Source,sans-serif;letter-spacing:.3em}
+#reader b{width:20px;height:1px;background:#eee}
+#gate:has(#eye:is(:hover,:focus-visible):enabled) #reader{opacity:1;transform:none}
+.gateTitle{bottom:5.2dvh}.signature{font:400 clamp(17px,1.55vw,26px)/1.25 var(--serif);letter-spacing:.55em;padding:0 0 3px .55em}
+#start{width:45px;height:45px;border-color:#ffffff66;position:relative;margin-top:8px}
+#start::before{content:'';position:absolute;inset:-5px;border-radius:100%;border:1px dashed #ffffff45;animation:reel 32s linear infinite}
+@keyframes reel{to{transform:rotate(360deg)}}
+#folio{font:13px Source,sans-serif;letter-spacing:.18em}
+#guide{margin-right:44px}.standaloneDesk{bottom:10px;padding:6px 9px;font-size:11px;min-height:30px}
+.heading h2,.sheet h2,.record strong,.clue strong{font-family:var(--serif);font-weight:400}
+.heading h2{letter-spacing:.12em;margin-top:5px}.heading .micro{letter-spacing:.15em;font-size:11px}
+#board .clue .mark{font:12px/1.2 var(--mono);letter-spacing:.1em;color:#aaa}
+#board .clue.chosen .mark{font-size:16px;color:#eee}
+.clue:not(.chosen)::before{background:linear-gradient(90deg,#fff8,#fff2)}
+.clue:is(:hover,:focus-visible)::after{transform:scaleX(1)}
+.clue small{font-family:Source,sans-serif;letter-spacing:.075em}
+.clue.chosen small{animation-delay:.5s}
+.clue.chosen strong{letter-spacing:.1em}
+.clue.chosen:before{background:radial-gradient(ellipse,#050505cc,transparent 70%);height:180%;top:-55%;left:-20%;right:-20%;z-index:-1}
+.focusing .clue:not(.chosen){opacity:.42}
+#board .clue.chosen:after{background:linear-gradient(90deg,transparent,#fff,transparent)}
+#percent{font:italic 500 clamp(22px,2vw,34px)/1 Bodoni,serif}
+/* The archive sheet follows the camera rather than the old horizontal wipe. */
+#summary .sheet,#reward .sheet,dialog#panel{animation:none;transform-origin:50% 42%}
+#panel::backdrop{background:rgb(5 5 5 / var(--shade,.75));backdrop-filter:none}
+#panel[data-closing]{pointer-events:none}
+body[data-travel] main{pointer-events:none}
+body[data-travel] #gate,body[data-travel] #board,body[data-travel] #flight{transform-origin:50% 47.7%}
+body[data-travel] #reader{display:none}
+#gate h1{animation:none}
+body[data-travel] #gate h1 span:after{display:none}
+body[data-phase=summary] .sheet,body[data-phase=reward] .sheet{background:transparent}
+#flight .record.active:before{content:'';position:absolute;inset:-22% -14%;background:radial-gradient(ellipse,#040404ed 0%,#040404ac 37%,transparent 71%);z-index:-1;pointer-events:none}
+#flight .record.active strong{text-shadow:0 1px 10px #000,0 0 22px #000}
+#flight .record{transform-origin:50% 50%}
+#flight .record:not(.active){text-shadow:0 1px 8px #000}
+#flight .record article{line-height:1.6}
+#flight .record p{color:#e1e1e1}
+#flight .record.active .meta{color:#dedede}
+#flight .record.active article{text-shadow:0 1px 6px #000,0 0 12px #000}
+#pips:before{inset:50% 0 auto;height:1px;background:#fff5;border:none;animation:none}
+#pips:after,#meter:after{display:none}#pips i{width:5px;height:5px}
+#pips i.on{box-shadow:none}
+#resolution{color:var(--gold);text-shadow:none}body[data-phase=board] #seal:enabled{text-shadow:none}
+#seal:enabled:before{background:currentColor;box-shadow:none}
+#board .fresh strong,#board .fresh i,#board .fresh .mark,#meter .fresh{animation:found 1.65s ease-out both}
+#board .fresh:after{animation:foundLine 1.65s ease-out both}
+@keyframes found{0%,50%{color:var(--gold);text-shadow:0 0 18px #e9d5a844}100%{color:inherit;text-shadow:none}}
+@keyframes foundLine{0%,50%{background:var(--gold)}100%{background:#fff}}
+@media(min-width:701px) and (max-width:1000px){#gate h1{font-size:8.3vw}#meter{gap:8px}#pips{width:74px}.indexCap{font-size:10px}}
+@media(max-width:700px){:root{--margin:16px}#brand svg{width:42px}.indexCap,#reader{display:none}#gate h1{font-size:min(16.4vw,10dvh);padding-inline:8vw;height:63%}.signature{font-size:16px;letter-spacing:.32em}.gateTitle{bottom:4dvh}#start{margin-top:3px}#folio{font-size:11px;line-height:1.7;max-width:24vw}#guide{margin-right:30px}#percent{font-size:19px}#board .clue .mark{font-size:10px}#board .clue.chosen .mark{font-size:12px}.clue.chosen small{letter-spacing:.02em}.clue.chosen strong{letter-spacing:.04em}.heading h2{margin-top:0}.clue:not(.chosen) em{display:none}}
+@media(max-height:610px){#reader,.indexCap{display:none}.gateTitle{bottom:2dvh}#start{margin-top:0}.signature{font-size:14px;min-height:30px}#gate h1{font-size:min(8vw,13vh)}}
+@media(max-width:360px){#brand{width:32px}#brand svg{width:32px}#classic{font-size:11px}#percent{font-size:16px}#meter{left:51%}#guide{margin-right:26px}}
+@media(prefers-reduced-motion:reduce){#board .fresh strong{color:var(--gold)}h1 span:after{display:none}}

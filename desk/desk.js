@@ -11,7 +11,7 @@ const sitePaths = {portfolio:'portfolio.html',archive:'archive/index.html'};
 const siteNames = {portfolio:'水面作品集',archive:'回溯档案'};
 const fileMode=location.protocol==='file:';
 const peerOrigin=fileMode?'*':location.origin;
-let site=new URLSearchParams(location.search).get('site')==='archive'?'archive':'portfolio';
+let site=new URLSearchParams(location.search).get('site')==='portfolio'?'portfolio':'archive';
 let page,view='desk',width,height,zoom=0,parallax=0,desiredPan=0;
 let animation,frame=0,last=0,waitingForFrame;
 
@@ -44,7 +44,7 @@ function render(time){
       setView(zoom===1?'site':'desk');
     }
   }
-  if(zoom===1)screenLayer.style.transform='none';
+  if(zoom===1){screenLayer.style.transform='none';pages.style.width='100%';pages.style.transform='none';pages.dataset.scale='1';}
   else screenLayer.style.transform='matrix3d('+screenMatrix(studio.draw(zoom,parallax))+')';
   if(animation||Math.abs(desiredPan-parallax)>.002&&!motion.matches)requestDraw();
 }
@@ -52,7 +52,8 @@ function requestDraw(){
   if(!frame)frame=requestAnimationFrame(render);
 }
 function resize(){
-  width=window.innerWidth;height=window.innerHeight;
+  // Keep projection denominators valid while the preview pane is hidden.
+  width=Math.max(1,window.innerWidth);height=Math.max(1,window.innerHeight);
   studio.resize(width,height);
   requestDraw();
 }
@@ -83,6 +84,7 @@ function moveCamera(to){
 }
 function mount(next,hash){
   site=next;
+  pages.dataset.site=site;
   const url=new URL(sitePaths[site],location.href);
   url.hash=hash;
   directLink.href=url.href;
@@ -105,7 +107,7 @@ function mount(next,hash){
 }
 function markRoute(hash){
   const url=new URL(location.href);
-  if(site==='archive')url.searchParams.set('site','archive');
+  if(site==='portfolio')url.searchParams.set('site','portfolio');
   else url.searchParams.delete('site');
   url.hash=hash;
   if(location.protocol!=='file:'&&url.href!==location.href)history.replaceState(null,'',url);

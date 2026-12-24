@@ -23,7 +23,7 @@ node desk/serve.cjs
 
 ## [新版回溯档案（未完成）](archive/index.html)
 
-3D 桌面是默认入口，屏幕初始显示旧站。进入屏幕后，左上角可双向切换。两站共用根目录 content.js、art 和 fonts。新版维护参见 [yyq-signal-archive](.agents/skills/yyq-signal-archive/SKILL.md)。
+深夜工作室是默认入口，屏幕初始显示《回溯档案》。点击屏幕后穿过瞳孔，选择线索、沿时间线浏览、在亮色总结页归档。集齐六条可查看个人总结。左上角可双向切换，右下角拉远不重置页面。可通过 [旧站桌面](index.html?site=portfolio) 直接选择水面作品集。两站共用根目录 content.js、art 和 fonts。维护参见 [桌面校准](.agents/skills/yyq-portfolio/references/desk.md) 和 [yyq-signal-archive](.agents/skills/yyq-signal-archive/SKILL.md)。
 
 ## 新版网页参考
 
@@ -49,6 +49,9 @@ npx playwright install chromium
 node .agents/skills/yyq-portfolio/scripts/desk.cjs
 node .agents/skills/yyq-portfolio/scripts/check.cjs
 node .agents/skills/yyq-signal-archive/scripts/check.cjs
+node .agents/skills/yyq-portfolio/scripts/studio-lines.cjs
+node .agents/skills/yyq-signal-archive/scripts/studio-passage.cjs
+node .agents/skills/yyq-signal-archive/scripts/studio-depth.cjs
 node .agents/skills/yyq-portfolio/scripts/check.cjs ../preview.html
 ```
 

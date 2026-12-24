@@ -1,5 +1,6 @@
 ---
 name: yyq-portfolio
+agent_created: true
 description: 维护 wsyyq/YYQPortfolioWebsite 杨远秋的游戏策划作品集。适用于个人经历、游戏分类、岗位点阵地图、菜单交互、美术、离线 HTML 和 GitHub Pages 更新；不用于其他站点。
 ---
 
@@ -15,16 +16,16 @@ description: 维护 wsyyq/YYQPortfolioWebsite 杨远秋的游戏策划作品集�
 
 ## 修改入口
 
-- 3D 桌面入口是 `index.html`。desk/scene.js 负责相机、16 英寸 MacBook Pro、三层展示架和三个挤出模型，desk/logos.js 轮廓来自 art/marks 原始标志，desk/desk.js 负责屏幕投影和页面生命周期，desk/bridge.js 负责新旧站与宿主通信。旧站独立入口为 portfolio.html。拉远镜头须复用同一个 iframe，切换新旧站才重建。预览优先使用 `node desk/serve.cjs` 的回环 HTTP 地址，另验 iframe 被拒绝时的独立打开入口。详见 [桌面交互](references/desk.md)。
+- 维护 `index.html` 的深夜工作室时先读 [桌面交互](references/desk.md)。用 `art/studio-v2.png` 成品坐标校准 `desk/scene.js` 和 `desk/style.css`，不要恢复旧过程模型或加载 logos.js。`desk/desk.js` 管四角投影和页面生命周期，`desk/bridge.js` 管新旧站通信。默认嵌入 `archive/index.html`；旧站独立入口为 `portfolio.html`。拉远镜头复用同一个 iframe，只有切站才重建。用 `node desk/serve.cjs` 预览，验证嵌入被拒绝时的独立入口。
 
 - 简历与游戏：改 `content.js` 的数据，不在模板里复制内容。核对首页摘要、城市、二级列表、详情、搜索与页脚是否同步；按用户提供的事实写，不推测职责、在职状态或新学校。只做要求的修改，特别是「改标题」不等于重写正文。游戏移类按完整标题比对增删前后的多重集，保持端游与手游分开。
-- 入口与导航：`app.js` 管哈希路由、地图坐标、菜单、搜索和键鼠；`effects.js` 管原地淡出、整页过渡及声音；`water.js` 管手写数字入场、光丝、水面折射、点阵与城市标记的联动、分块文字和框线浮动、作品图透视、鼠标与触摸划水、按钮鱼眼与反光；`style.css` 管布局与光效；`index.html` 管加载顺序和弹窗。无构建步骤，路径相对仓库根，需兼容 Pages 子目录及离线文件。
+- 入口与导航：`app.js` 管哈希路由、地图坐标、菜单、搜索和键鼠；`effects.js` 管原地淡出、整页过渡及声音；`water.js` 管手写数字入场、光丝、水面折射、点阵与城市标记的联动、分块文字和框线浮动、作品图透视、鼠标与触摸划水、按钮鱼眼与反光；`style.css` 管布局与光效；`portfolio.html` 管旧站加载顺序和弹窗。无构建步骤，路径相对仓库根，需兼容 Pages 子目录及离线文件。
 - 内容映射、图标、素材、动效或新增城市前读 [交互与美术](references/design.md)。保留原有可达性、地点与数据关系。不要把聊天附件、整份简历、临时路径或凭证放进公开仓库。
 - 详情页搜索、放大、切换与返回需要实际操作验证，特别留意光标不动但滚动触发误选、移动端标签遮挡、淡出后旧内容回写和第三方资源失败。
 
 ## 同步维护规则
 
-V1.8 的腾讯内容在共享 jobs[0]，同时检查旧站 #experience/1、联系我和新版的实习总结、身份档案。桌面为默认首页，笔记本默认显示旧站。切换新版只传当前栏目哈希，新版每次进入独立开局（0%），不可继承旧收集度。跨站变更同步维护 yyq-signal-archive 并执行两套验证。
+V1.8 的腾讯内容在共享 jobs[0]，同时检查旧站 #experience/1、联系我和新版的实习总结、身份档案。深夜工作室为默认首页，笔记本默认显示新版；显式指定 `?site=portfolio` 才显示旧站。使用 `scripts/studio-lines.cjs` 回归画布折叠恢复和跨层线束。切换新版只传当前栏目哈希，新版每次进入独立开局（0%），不可继承旧收集度。跨站变更同步维护 yyq-signal-archive 并执行两套验证。
 
 每次修改网站内容或交互后，都在本技能内同步本次修改和后续注意事项：更新 references/design.md 的现行约定，替换过期说明；涉及联动行为、离线资源或测试预期时，一并更新 scripts/ 并执行验证。将对应技能变更与网站同批交付。只读检查不需要写入。
 
