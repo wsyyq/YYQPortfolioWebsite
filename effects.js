@@ -194,6 +194,16 @@ function morph(el,markup,reverse=false){
    start()
  }
  for(const event of ['click','keydown'])document.addEventListener(event,unlockMusic,true)
+ let playingBeforeDesk=false
+ document.addEventListener('deskPresence',event=>{
+   if(event.detail.active){
+     if(playingBeforeDesk)start()
+     playingBeforeDesk=false
+   }else{
+     playingBeforeDesk=playingBeforeDesk||!audio.paused
+     audio.pause()
+   }
+ })
  update('待播放')
  document.addEventListener('enterPortfolio',start,{once:true})
 })()

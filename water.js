@@ -987,15 +987,18 @@
  })
  // Returning from the archive restores the route without another loading gate.
  const address=new URL(location.href)
- if(address.searchParams.get('from')==='archive'){
-   address.searchParams.delete('from')
-   history.replaceState(history.state,'',address)
+ const fromDesk = address.searchParams.get('from')==='desk'
+ if(fromDesk||address.searchParams.get('from')==='archive'){
+   if(!fromDesk){
+     address.searchParams.delete('from')
+     history.replaceState(history.state,'',address)
+   }
    entered=true
    departure=performance.now()-1000
    gate.remove()
    document.body.classList.remove('waiting')
    shell.inert=false
-   document.dispatchEvent(new Event('enterPortfolio'))
+   if(!fromDesk)document.dispatchEvent(new Event('enterPortfolio'))
  }else prepare()
  resize()
 })()

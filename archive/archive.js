@@ -425,6 +425,7 @@ document.addEventListener('pointerover',e=>{
  if(sound.active&&e.pointerType==='mouse'&&e.target.closest('button')&&!busy&&e.target.closest('button')!==e.relatedTarget?.closest?.('button'))sound.cue('tick',e.clientX/innerWidth- .5)
 })
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.phase==='flight')stop()})
+document.addEventListener('deskPresence',event=>{if(!event.detail.active&&state.phase==='flight'&&!busy)stop()})
 let last=0
 function frame(t){
  if(!document.hidden&&t-last>=(state.reduce&&!busy&&!drive&&!auto&&target===state.pos?100:15)){

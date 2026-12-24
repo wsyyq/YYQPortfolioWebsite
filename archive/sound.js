@@ -77,6 +77,14 @@ function createSound(){
    if(bg&&settings.music)chord()
    if(!bg&&settings.fx)cue('focus')
  }
- document.addEventListener('visibilitychange',()=>{if(c)(document.hidden?c.suspend():c.resume()).catch(()=>{})})
+ let deskActive=true
+ function updatePlayback(){
+   if(c)(document.hidden||!deskActive?c.suspend():c.resume()).catch(()=>{})
+ }
+ document.addEventListener('visibilitychange',updatePlayback)
+ document.addEventListener('deskPresence',event=>{
+   deskActive=event.detail.active
+   updatePlayback()
+ })
  return {init,cue,settings,toggle,get active(){return c?.state==='running'}}
 }

@@ -632,3 +632,4 @@ dialog[open]{inset:var(--bob-y,0px) var(--bob-r,0px) var(--bob-b,0px) var(--bob-
 @media(prefers-reduced-motion:reduce){
  .illustration:hover img{transform:none}
 }
+.standaloneDesk{position:fixed;right:14px;bottom:14px;z-index:51;color:#fff;background:#161616e9;border:1px solid #fff5;padding:9px 13px;font:inherit;font-size:13px;text-decoration:none}.standaloneDesk:focus-visible{outline:2px solid white;outline-offset:3px}

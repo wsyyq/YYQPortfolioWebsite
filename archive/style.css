@@ -252,3 +252,4 @@ button[aria-pressed=false].row b{color:#888}
  .clue.chosen strong{font-size:24px}
  .heading{left:29vw}
 }
+.standaloneDesk{position:fixed;right:14px;bottom:14px;z-index:51;color:#fff;background:#161616e9;border:1px solid #fff5;padding:9px 13px;font:inherit;font-size:13px;text-decoration:none}.standaloneDesk:focus-visible{outline:2px solid white;outline-offset:3px}

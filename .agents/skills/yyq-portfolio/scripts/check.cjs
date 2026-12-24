@@ -4,7 +4,7 @@ const { chromium } = require('playwright')
 const fs = require('node:fs')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
-const target = process.argv[2] || path.resolve(__dirname, '../../../../index.html')
+const target = process.argv[2] || path.resolve(__dirname, '../../../../portfolio.html')
 const edge = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
 
 async function check() {

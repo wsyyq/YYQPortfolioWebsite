@@ -9,7 +9,13 @@ git clone https://github.com/wsyyq/YYQPortfolioWebsite.git
 cd YYQPortfolioWebsite
 ```
 
-在 Codex 中打开这个仓库的根目录，保留 `.agents` 文件夹。直接打开 `index.html` 就能预览，无需构建。开场显示 100 后点击或按 Enter 进入。
+在 Codex 中打开这个仓库的根目录，保留 `.agents` 文件夹。点击笔记本亮屏拉近镜头。进入站点后，右下箭头拉远并保留当前画面。推荐用本地 HTTP 预览，避免文件预览器拦截屏幕里的嵌入页面。无需构建。
+
+```sh
+node desk/serve.cjs
+```
+
+用浏览器打开 [本地 3D 桌面](http://127.0.0.1:4173/YYQPortfolioWebsite/)。直接打开 `portfolio.html` 可预览旧版数字开场。
 
 - [`$yyq-portfolio`](.agents/skills/yyq-portfolio/SKILL.md) 用于维护内容、地图、音乐、交互、离线版和发布流程。
 - [`$ui-design-system`](.agents/skills/ui-design-system/SKILL.md) 是随仓库保存的 UI 设计技能，包含布局、色彩、组件与动效参考。
@@ -17,7 +23,7 @@ cd YYQPortfolioWebsite
 
 ## [新版回溯档案（未完成）](archive/index.html)
 
-旧站为默认入口，左上角可双向切换。两站共用根目录 content.js、art 和 fonts。新版维护参见 [yyq-signal-archive](.agents/skills/yyq-signal-archive/SKILL.md)。
+3D 桌面是默认入口，屏幕初始显示旧站。进入屏幕后，左上角可双向切换。两站共用根目录 content.js、art 和 fonts。新版维护参见 [yyq-signal-archive](.agents/skills/yyq-signal-archive/SKILL.md)。
 
 ## 新版网页参考
 
@@ -40,7 +46,9 @@ node .agents/skills/yyq-portfolio/scripts/offline.cjs ../preview.html
 ```sh
 npm install --no-save --package-lock=false playwright@1.58.2
 npx playwright install chromium
+node .agents/skills/yyq-portfolio/scripts/desk.cjs
 node .agents/skills/yyq-portfolio/scripts/check.cjs
+node .agents/skills/yyq-signal-archive/scripts/check.cjs
 node .agents/skills/yyq-portfolio/scripts/check.cjs ../preview.html
 ```
 

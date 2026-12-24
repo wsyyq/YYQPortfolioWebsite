@@ -3,73 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#031920">
-<title>杨远秋 Zachary ｜ 游戏策划作品集</title>
-<meta name="description" content="杨远秋的游戏策划作品集。战斗 AI、关卡与系统设计，UE 和 Unity 项目，以及腾讯、杭州炎魂、网易互娱实习经历。">
-<link rel="stylesheet" href="style.css?v=archive1">
-<script defer src="content.js?v=cv18"></script>
-<script defer src="effects.js?v=tide5"></script>
-<script defer src="atlas.js?v=tide5"></script>
-<script defer src="app.js?v=archive1"></script>
-<script defer src="water.js?v=archive1"></script>
+<meta name="theme-color" content="#252526">
+<meta name="description" content="杨远秋的游戏策划作品集，点击笔记本屏幕进入。">
+<title>杨远秋 · 游戏策划作品集</title>
+<link rel="stylesheet" href="desk/style.css?v=2">
+<script defer src="desk/logos.js?v=2"></script>
+<script defer src="desk/scene.js?v=2"></script>
+<script defer src="desk/desk.js?v=2"></script>
 </head>
-<body class="waiting">
-<div class="scene" aria-hidden="true"><div id="terrain"></div><canvas id="currents"></canvas></div>
-<button id="gate" disabled aria-label="正在加载">
- <span id="entryState" aria-hidden="true">001</span>
- <svg class="liquidCount" aria-hidden="true" viewBox="-5 -8 220 122">
-  <defs><linearGradient id="waterInk" x1=".18" y1="0" x2=".42" y2="1">
-   <stop stop-color="#94f9e7"/><stop offset=".29" stop-color="white"/><stop offset=".58" stop-color="#bcfff6"/><stop offset=".88" stop-color="#f5ffff"/><stop offset="1" stop-color="#80eced"/>
-  </linearGradient></defs>
-  <g fill="url(#waterInk)" fill-rule="evenodd" stroke="#d5fff7" stroke-width=".56" stroke-linejoin="round" transform="translate(15 0) skewX(-7)">
-   <path/><path transform="translate(65 0)"/><path transform="translate(130 0)"/>
-  </g>
- </svg>
-</button>
-<svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none">
- <defs>
-  <filter id="meniscus" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" x="-48" y="-48">
-   <feFlood flood-color="#808080" result="neutral"/>
-   <feImage id="lensMap" width="136" height="136" result="lens"/>
-   <feMerge result="offsets"><feMergeNode in="neutral"/><feMergeNode in="lens"/></feMerge>
-   <feDisplacementMap in="SourceGraphic" in2="offsets" xChannelSelector="R" yChannelSelector="G" scale="0"/>
-  </filter>
- </defs>
-</svg>
-<canvas id="ripples" aria-hidden="true"></canvas>
-<div id="shell" inert>
-<header>
-<div class="signature"><span id="symbol"><svg viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="32" cy="32" r="22" stroke-dasharray="29 5.56" transform="rotate(7 32 32)"/><path d="m12 12 40 40M12 52l40-40" stroke-width=".65"/></g><path d="M32 0 38 26 60 32 38 38 32 64 26 38 4 32 26 26Z"/><path fill="#05637b" d="M32 0V32L26 26ZM32 32H60L38 26ZM32 32V64L38 38ZM32 32H4L26 38Z"/><path d="m32 23 9 9-9 9-9-9Z" fill="#c8fff6"/></svg></span>
-<a href="#home" class="brand" aria-label="杨远秋作品集首页">ZACHARY</a>
-<a id="switchPage" href="archive/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18l-4-4M21 17H3l4 4"/></svg><span>切换新网站<small>（未完成）</small></span></a></div>
-<span class="inscription" lang="en">No Promise to Keep</span>
-<div class="contact">
-<button id="sound" aria-pressed="true" title="切换音效"><i></i><span>音效</span></button>
-<button id="music" title="音乐" aria-label="音乐" aria-haspopup="dialog" aria-controls="jukebox"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l12-3v12M9 9l12-3"/><ellipse cx="5.5" cy="18" rx="3.5" ry="3"/><ellipse cx="17.5" cy="15" rx="3.5" ry="3"/></svg><span>音乐</span></button>
-<a id="goHome" href="#home" title="主菜单" aria-label="主菜单"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11 12 2l10 9M5 9v12h5v-7h4v7h5V9"/></svg><span>主菜单</span></a>
-<button id="contact" aria-label="联系我" title="联系我"><span>联系我</span></button>
+<body data-view="desk">
+<canvas id="studio" aria-hidden="true"></canvas>
+<div id="display">
+ <div id="pages"></div>
+ <i id="cameraCutout" aria-hidden="true"></i>
+ <button id="openScreen" type="button" aria-label="点击笔记本屏幕进入网站"></button>
+ <a id="openDirect" href="portfolio.html" target="_blank" rel="noopener" aria-label="嵌入受限，在独立标签页打开作品集" title="嵌入受限，在独立标签页打开作品集" hidden><span aria-hidden="true">↗</span></a>
 </div>
-</header>
-<main id="main"></main>
-<footer><span id="hint"></span><div id="keys"><kbd>↑</kbd><kbd>↓</kbd> 选择　<kbd>Enter</kbd> 确认　<kbd>Esc</kbd> 返回</div></footer>
-</div>
-<dialog id="viewer" aria-label="作品原页"><div class="dialogbar"><b id="caption"></b><button id="zoom">放大</button><button data-close>关闭</button></div><div id="pagewrap"><div id="sheetStage"><img id="sheet" alt="作品原页"></div></div></dialog>
-<dialog id="mail" aria-label="联系方式"><div class="dialogbar"><b>联系杨远秋</b><button data-close>关闭</button></div><div class="letter"><h2>游戏策划 · 寻找工作机会</h2><p class="intro">我是杨远秋，华南师范大学 2027 届本科生。我在腾讯参与《Raid》的 AI NPC 开发，在杭州炎魂和网易互娱参与关卡与战斗设计，也在学生项目中兼任策划和程序。</p><a href="mailto:zachary.yuanqiu@foxmail.com" id="address">zachary.yuanqiu@foxmail.com</a><button class="action" id="copy">复制邮箱</button><details class="credit"><summary>地图数据来源</summary>陆地点阵基于 Natural Earth（1:10m）。标记用于说明个人经历。</details></div></dialog>
-<audio id="bgm" loop preload="none"></audio>
-<dialog id="jukebox" aria-label="音乐选择">
- <div class="dialogbar"><b>音乐选择</b><button data-close>关闭</button></div>
- <div class="player">
-  <div class="playRow"><small>FINAL FANTASY VII</small><button id="musicToggle" role="switch" aria-label="背景音乐" aria-checked="true">音乐 · 开</button></div>
-  <div id="tracks">
-   <button data-file="prelude.ogg" aria-pressed="true"><i>01</i><strong>プレリュード（水晶序曲）</strong><small>植松伸夫　/　鈴木克崇</small></button>
-   <button data-file="hollow.ogg" aria-pressed="false"><i>02</i><strong>Hollow</strong><small>Yosh</small></button>
-   <button data-file="freedom.ogg" aria-pressed="false"><i>03</i><strong>自由の代償（自由的代价）</strong><small>石元丈晴</small></button>
-   <button data-file="angel.ogg" aria-pressed="false"><i>04</i><strong>再臨：片翼の天使</strong><small>植松伸夫</small></button>
-  </div>
-  <div class="playRow"><span id="playState" role="status">待播放</span><output id="playTime">0:00</output></div>
-  <input id="progress" type="range" min="0" max="1" step="0.1" value="0" aria-label="播放进度">
- </div>
-</dialog>
-<noscript><style>#gate,#shell{display:none}</style>杨远秋 · 游戏策划作品集。请启用 JavaScript 浏览菜单，或邮件联系 zachary.yuanqiu@foxmail.com。</noscript>
+<button id="showDesk" type="button" aria-label="返回桌面" title="返回桌面" hidden><span aria-hidden="true">↙</span></button>
+<noscript><a class="noScript" href="portfolio.html" aria-label="直接进入作品集">↗</a></noscript>
 </body>
 </html>
