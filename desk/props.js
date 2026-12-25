@@ -43,7 +43,7 @@ function bindDeskProps({openArchive,canInteract,setSleep,playSound,compact}){
     }
     const push=(start,duration)=>Math.max(0,Math.min(1,(duration-(now-start))/(duration-90)));
     const pad=push(padAt,460),key=push(keyAt,240),mouse=push(mouseAt,205);
-    if(compact.isActive())compact.paint({water,padKey,pad,key,mouse,book:bookPosition});
+    if(compact.isActive())compact.paint({water,padKey,pad,key,mouse,book:bookPosition,bookArt:book});
     else if(ctx){
       ctx.clearRect(0,0,canvas.width,canvas.height);
       paintDesktop(pad,key,mouse);
@@ -95,7 +95,7 @@ function bindDeskProps({openArchive,canInteract,setSleep,playSound,compact}){
         padAt=performance.now();
         break;
       case 'book':
-        if(!compact.isActive()&&room.dataset.book!=='ready')return;
+        if(room.dataset.book!=='ready')return;
         bookTo=bookTo?0:1;
         break;
       case 'keyboard':

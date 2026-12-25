@@ -123,7 +123,7 @@ async function check(){
     await prop('mouse').tap();
     await launch();
     await phone.waitForFunction(()=>['cup','pad','book','keyboard','mouse','rain'].every(name=>
-      studioPlays.some(audio=>audio.src.endsWith('/'+name+'.wav')&&audio.duration>0&&!audio.error)));
+      studioPlays.some(audio=>new URL(audio.src).pathname.endsWith('/'+name+'.wav')&&audio.duration>0&&!audio.error)));
     const frame=phone.frameLocator('iframe');
     await frame.locator('#signature:enabled').tap();
     await frame.locator('#board:not([hidden])').waitFor();
@@ -151,13 +151,18 @@ async function check(){
     });
     assert(scroll>0);
     await back();
-    assert.equal(await frame.locator('body').evaluate(()=>scrollY),scroll);
+    const panel=await display.boundingBox();
+    const previewAspect=await frame.locator('body').evaluate(()=>innerWidth/innerHeight);
+    assert(Math.abs(previewAspect-panel.width/panel.height)<.1,'Classic preview uses the laptop panel aspect');
+    assert.equal(await frame.locator('body').evaluate(()=>location.hash),'#projects/2');
+    await snap('B01-B-classic-preview');
     assert(await classic.evaluate(el=>el.isConnected));
     await phone.emulateMedia({reducedMotion:'reduce'});
     await phone.locator('#openScreen').tap();
     await launch();
     assert.equal(await frame.locator('#gate').count(),0);
-    assert.equal(await frame.locator('body').evaluate(()=>scrollY),scroll);
+    const classicFrame=await classic.contentFrame();
+    await classicFrame.waitForFunction(expected=>scrollY===expected,scroll);
     assert.deepEqual(errors,[]);
     await phone.close();
 

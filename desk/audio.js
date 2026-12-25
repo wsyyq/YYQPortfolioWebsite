@@ -4,11 +4,11 @@
 function createDeskAudio(){
   const levels={cup:.47,pad:.48,book:.57,keyboard:.47,mouse:.44};
   const effects=new Map(Object.entries(levels).map(([key,volume])=>{
-    const clip=new Audio('art/studio-audio/'+key+'.wav');
+    const clip=new Audio('art/studio-audio/'+key+'.wav'+(key==='cup'?'?v=water-sip':''));
     clip.preload='auto';clip.volume=volume;
     return [key,clip];
   }));
-  const rain=new Audio('art/studio-audio/rain.wav');
+  const rain=new Audio('art/studio-audio/rain.wav?v=quiet-room');
   rain.preload='none';rain.loop=true;rain.volume=0;
   let unlocked=false,inRoom=true,frame=0;
   function sync(){

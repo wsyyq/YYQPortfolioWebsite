@@ -27,11 +27,23 @@
     event.preventDefault();
     send('switch');
   });
+  let active=false,readingPosition;
   window.addEventListener('hashchange',()=>send('route'));
   window.addEventListener('message',event=>{
     if(event.source!==window.parent||(!fileMode&&event.origin!==host.origin))return;
     if(event.data?.app!=='yyq-desk'||event.data.type!=='presence')return;
-    document.dispatchEvent(new CustomEvent('deskPresence',{detail:{active:event.data.active===true}}));
+    const next=event.data.active===true;
+    if(!archive&&next!==active){
+      if(!next)readingPosition={hash:location.hash,left:scrollX,top:scrollY};
+      else if(readingPosition?.hash===location.hash){
+        const {left,top}=readingPosition;
+        requestAnimationFrame(()=>{
+          if(active)window.scrollTo({left,top,behavior:'instant'});
+        });
+      }
+    }
+    active=next;
+    document.dispatchEvent(new CustomEvent('deskPresence',{detail:{active}}));
   });
   send('ready');
 })();

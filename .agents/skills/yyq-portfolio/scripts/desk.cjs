@@ -80,9 +80,12 @@ async function check(){
       await dock.click();
       await desk();
       assert.equal(await screen.locator('body').evaluate(()=>window.deskProbe),'portfolio state');
-      assert.equal(await screen.locator('body').evaluate(()=>scrollY),scrollPosition);
+      if(viewport.width===390)assert((await screen.locator('body').evaluate(()=>innerWidth))>390);
+      else assert.equal(await screen.locator('body').evaluate(()=>scrollY),scrollPosition);
       await page.locator('#openScreen').click();
       await inside();
+      await page.frames().find(f=>new URL(f.url()).pathname.endsWith('/portfolio.html'))
+        .waitForFunction(expected=>scrollY===expected,scrollPosition);
       assert.equal(await screen.locator('#gate').count(),0,'Reopening the same screen does not replay the gate');
       await screen.locator('#switchPage').click();
       await screen.locator('#eye:enabled').waitFor();
@@ -153,7 +156,7 @@ async function check(){
     const prop=name=>fallback.locator('#propTargets [data-prop="'+name+'"]');
     for(let i=0;i<4;i++)await prop('cup').click();
     assert.equal(await fallback.locator('#room').getAttribute('data-sips'),'3');
-    assert.equal(await fallback.evaluate(()=>studioPlays.filter(audio=>audio.src.endsWith('/cup.wav')).length),3);
+    assert.equal(await fallback.evaluate(()=>studioPlays.filter(audio=>new URL(audio.src).pathname.endsWith('/cup.wav')).length),3);
     for(const key of ['X','Y','A','B','X']){
       await prop('pad').click();
       assert.equal(await fallback.locator('#room').getAttribute('data-pad-key'),key);
@@ -181,9 +184,9 @@ async function check(){
     await fallback.locator('#showDesk').waitFor();
     await fallback.waitForFunction(()=>{
       const expected=['cup','pad','book','keyboard','mouse','rain'];
-      return expected.every(name=>studioPlays.some(a=>a.src.endsWith('/'+name+'.wav')&&a.duration>0&&!a.error));
+      return expected.every(name=>studioPlays.some(a=>new URL(a.src).pathname.endsWith('/'+name+'.wav')&&a.duration>0&&!a.error));
     });
-    await fallback.waitForFunction(()=>studioPlays.find(a=>a.src.endsWith('/rain.wav'))?.paused);
+    await fallback.waitForFunction(()=>studioPlays.find(a=>new URL(a.src).pathname.endsWith('/rain.wav'))?.paused);
     await fallback.locator('#showDesk').click();
     await fallback.locator('#openScreen:enabled').waitFor();
     const mousePlays=await fallback.evaluate(()=>studioPlays.filter(a=>a.src.endsWith('/mouse.wav')).length);

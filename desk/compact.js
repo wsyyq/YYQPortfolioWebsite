@@ -20,7 +20,7 @@ const compactStudioViews={
     },
     book:{
       page:[[402,1227],[658,1230],[708,1508],[398,1511]],
-      paper:[423,1232,224,11,426,1238,220,49],ink:[439,1277,184]
+      paper:[423,1232,224,11,423,1236,227,54],ink:[434,1239,190,47]
     }
   },
   tablet:{
@@ -42,10 +42,38 @@ const compactStudioViews={
     },
     book:{
       page:[[471,916],[704,913],[749,1142],[477,1147]],
-      paper:[487,916,203,9,490,924,197,40],ink:[503,953,174]
+      paper:[487,916,203,9,486,920,205,47],ink:[497,923,173,40]
     }
   }
 };
+
+// The last desktop flip frame already contains painted handwriting.
+// Isolate its ink so the mobile and tablet pages retain their own grain and lighting.
+const signedPaper=[3611,815,189,44];
+let paintedSignature;
+function getPaintedSignature(bookArt){
+  if(paintedSignature!==undefined)return paintedSignature;
+  const texture=document.createElement('canvas');
+  texture.width=signedPaper[2];
+  texture.height=signedPaper[3];
+  const surface=texture.getContext('2d');
+  surface.drawImage(bookArt,...signedPaper,0,0,texture.width,texture.height);
+  try{
+    const image=surface.getImageData(0,0,texture.width,texture.height);
+    const pixels=image.data;
+    for(let i=0;i<pixels.length;i+=4){
+      const light=.24*pixels[i]+.65*pixels[i+1]+.11*pixels[i+2];
+      pixels[i]=70;pixels[i+1]=47;pixels[i+2]=30;
+      pixels[i+3]=Math.min(pixels[i+3],Math.max(0,Math.min(223,(144-light)*3.5)));
+    }
+    surface.putImageData(image,0,0);
+  }catch(error){
+    if(error.name!=='SecurityError')throw error;
+    // File previews can draw the original patch even when pixel reads are disabled.
+  }
+  paintedSignature=texture;
+  return paintedSignature;
+}
 
 function createCompactStudio(room,layout){
   const view=compactStudioViews[layout];
@@ -59,9 +87,7 @@ function createCompactStudio(room,layout){
   room.append(plate);
   const photo=plate.querySelector('.compactPhoto');
   const targets=plate.querySelector('.compactTargets');
-  let ctx;
-  const signature=new FontFace('StudioInk','url(fonts/promise.woff2)');
-  let inkRequested=false;
+  let ctx, signedTitle;
   let failed=false, enabled=false;
   let originX,originY,scale;
   const lerp=(a,b,p)=>a+(b-a)*p;
@@ -174,20 +200,34 @@ function createCompactStudio(room,layout){
     ctx.drawImage(texture,0,0);
     ctx.restore();
   }
-  function paintBook(position){
-    if(!position)return;
-    if(!inkRequested){
-      inkRequested=true;
-      signature.load().then(font=>{document.fonts.add(font);needsPaint();},()=>{});
+  function makeSignedTitle(bookArt,paper,ink){
+    const [sx,sy,sw,sh,x,y,w,h]=paper;
+    const [ix,iy,iw,ih]=ink;
+    const texture=document.createElement('canvas');
+    texture.width=w;texture.height=h;
+    const surface=texture.getContext('2d');
+    surface.drawImage(photo,sx,sy,sw,sh,0,0,w,h);
+    surface.globalCompositeOperation='destination-in';
+    for(const [dx,dy] of [[w,0],[0,h]]){
+      const fade=surface.createLinearGradient(0,0,dx,dy);
+      fade.addColorStop(0,'transparent');
+      fade.addColorStop(4/(dx+dy),'#000');
+      fade.addColorStop(1-4/(dx+dy),'#000');
+      fade.addColorStop(1,'transparent');
+      surface.fillStyle=fade;
+      surface.fillRect(0,0,w,h);
     }
+    surface.globalCompositeOperation='source-over';
+    surface.drawImage(getPaintedSignature(bookArt),ix-x,iy-y,iw,ih);
+    return texture;
+  }
+  function paintBook(position,bookArt){
+    if(!position||!bookArt.naturalWidth)return;
     const {page,paper,ink}=view.book;
+    signedTitle||=makeSignedTitle(bookArt,paper,ink);
     ctx.save();
     polygon(page);ctx.clip();
-    // Reuse the original paper and diagrams. Replace only the handwritten heading.
-    ctx.drawImage(photo,...paper);
-    ctx.fillStyle='#443022';
-    ctx.font='46px StudioInk, "Segoe Script", cursive';
-    ctx.fillText('Zachary',...ink);
+    ctx.drawImage(signedTitle,paper[4],paper[5]);
     ctx.restore();
     if(position>=1)return;
     const angle=Math.PI*position;
@@ -207,9 +247,8 @@ function createCompactStudio(room,layout){
     ctx.fillStyle=`rgba(52,30,14,${arch*.2})`;ctx.fill();
     ctx.strokeStyle=`rgba(255,228,180,${arch*.38})`;ctx.lineWidth=1.5;ctx.stroke();
   }
-  let needsPaint=()=>{};
-  function onReady(redraw){needsPaint=redraw;photo.addEventListener('load',redraw);}
-  function paint({water,padKey,pad,key,mouse,book}){
+  function onReady(redraw){photo.addEventListener('load',redraw);}
+  function paint({water,padKey,pad,key,mouse,book,bookArt}){
     if(!enabled||!photo.naturalWidth)return;
     ctx||=plate.querySelector('canvas').getContext('2d');
     if(!ctx)return;
@@ -219,7 +258,7 @@ function createCompactStudio(room,layout){
     depress([[x-8,y-2],[x-5,y-5],[x+4,y-5],[x+8,y-1],[x+7,y+4],[x+2,y+6],[x-6,y+5]],pad,1.8);
     depress(view.key,key,1.4);
     depress(view.mouse,mouse,2);
-    paintBook(book);
+    paintBook(book,bookArt);
   }
   return {use,draw,paint,padAt,onReady};
 }

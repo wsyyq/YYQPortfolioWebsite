@@ -42,17 +42,19 @@ function render(time){
   }else parallax=lift=0;
   if(Math.abs(desiredPan-parallax)<.002)parallax=desiredPan;
   if(Math.abs(desiredLift-lift)<.002)lift=desiredLift;
+  let completedView;
   if(animation){
     const t=motion.matches?1:Math.min(1,(time-animation.start)/970);
     const easing=t*t*t*(t*(6*t-15)+10);
     zoom=animation.from+(animation.to-animation.from)*easing;
     if(t===1){
       animation=null;
-      setView(zoom===1?'site':'desk');
+      completedView=zoom===1?'site':'desk';
     }
   }
   if(zoom===1){screenLayer.style.transform='none';pages.style.width='100%';pages.style.transform='none';pages.dataset.scale='1';}
   else screenLayer.style.transform='matrix3d('+screenMatrix(studio.draw(zoom,parallax,lift))+')';
+  if(completedView)setView(completedView);
   if(animation||!motion.matches&&(Math.abs(desiredPan-parallax)>.002||Math.abs(desiredLift-lift)>.002))requestDraw();
 }
 function requestDraw(){

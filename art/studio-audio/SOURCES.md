@@ -4,9 +4,9 @@
 
 | 文件 | 录音 |
 | --- | --- |
-| cup.wav | [Drink Sip and Swallow — OwlStorm](https://freesound.org/people/OwlStorm/sounds/320139/) |
+| cup.wav | [Drink Sip and Swallow — OwlStorm](https://freesound.org/people/OwlStorm/sounds/320139/)，只取前段喝水声，淡出并去除尾段。 |
 | pad.wav | [gamepad video game controller.aif — frosthardr](https://freesound.org/people/frosthardr/sounds/346635/) |
 | book.wav | [Page Turn Free — AardsReal](https://freesound.org/people/AardsReal/sounds/842183/) |
 | keyboard.wav | [Laptop Keyboard — rylandbrooks](https://freesound.org/people/rylandbrooks/sounds/387930/) |
 | mouse.wav | [mouse-click-single-00.flac — pbimal](https://freesound.org/people/pbimal/sounds/534103/) |
-| rain.wav | [RainAgainstWindow_3.wav — derjuli](https://freesound.org/people/derjuli/sounds/824124/) |
+| rain.wav | [RainAgainstWindow_3.wav — derjuli](https://freesound.org/people/derjuli/sounds/824124/)，工作室循环电平降低 10 dB。 |

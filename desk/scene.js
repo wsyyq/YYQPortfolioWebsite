@@ -63,11 +63,13 @@ function createStudio(room){
  }
  function draw(z,pan,lift=0){
   if(activeCompact){
-   // The archive can reflow to the physical screen. Keep the scrollable
-   // portfolio at its native width so zooming never clamps its scroll.
-   const screenRatio=room.dataset.layout==='phone'?415/242:413/247;
-   framePage(pages.dataset.site==='portfolio'?1:mix(screenRatio*(h/w),1,z));
-   return activeCompact.draw(w,h,z,pan,lift);
+   const corners=activeCompact.draw(w,h,z,pan,lift);
+   const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+   const [tl,tr,br,bl]=corners;
+   const panelAspect=(distance(tl,tr)+distance(bl,br))/(distance(tl,bl)+distance(tr,br));
+   // Both sites use the physical panel aspect in the compact studio.
+   framePage(panelAspect*h/w);
+   return corners;
   }
   const aspect=w/h, landscape=ramp((aspect-.58)/.8), a=pan*(1-z);
   // Aim for a 40% wide laptop screen on desktop. Preserve the cabinet top and handwritten title.
