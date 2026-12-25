@@ -378,7 +378,7 @@ function createField(canvas){
    const pull=s.pull||0
    const r=size*.405*(1+.6*pull)
    g.translate((x-.5)*r*.19,(y-.5)*r*.16)
-   const shineLevel=s.ready?1:.23
+   const shineLevel=s.lit?1:.23
    g.globalAlpha=alpha*shineLevel
    const spokes=w<700?420:810
    for(let i=0;i<spokes;i++){
@@ -391,7 +391,7 @@ function createField(canvas){
    for(let i=0;i<8;i++){g.beginPath();g.arc(0,0,r*(.35+.013*i),0,tau);stroke(.52-i*.05)}
    shine(0,0,r*.98,.31);g.fillStyle='#030303';g.beginPath();g.arc(0,0,.345*r,0,tau);g.fill()
    shine(-r*.39,-r*.4,r*.27,.86)
-   if(s.ready){
+   if(s.lit){
      const a=1+.12*sin(t*1.8)
      shine(0,0,r*.33,.77);dot(0,0,r*.026*a)
      line(-r*.17,0,r*.17,0,.9);line(0,-r*.17,0,r*.17,.9)
@@ -519,7 +519,7 @@ function createField(canvas){
    if(!loss&&!s.merge&&!route)edge(s)
    if(!route)residue(s,now)
    lettering(now,s)
-   if(light&&!s.reduce){
+   if(light&&s.lit&&!s.reduce){
      shine(x*w,y*h,u*.21,.08)
      line(x*w-7,y*h,x*w+7,y*h,.7);line(x*w,y*h-7,x*w,y*h+7,.7)
    }

@@ -43,7 +43,9 @@ function bindDeskProps({openArchive,canInteract,setSleep,playSound,compact}){
     }
     const push=(start,duration)=>Math.max(0,Math.min(1,(duration-(now-start))/(duration-90)));
     const pad=push(padAt,460),key=push(keyAt,240),mouse=push(mouseAt,205);
-    if(compact.isActive())compact.paint({water,padKey,pad,key,mouse,book:bookPosition,bookArt:book});
+    // Motion.Lab flip-y easing on the compact paper fold; the desktop sprite
+    // strip keeps its own 15-frame cadence.
+    if(compact.isActive())compact.paint({water,padKey,pad,key,mouse,book:smooth(bookPosition),bookArt:book});
     else if(ctx){
       ctx.clearRect(0,0,canvas.width,canvas.height);
       paintDesktop(pad,key,mouse);
@@ -120,4 +122,32 @@ function bindDeskProps({openArchive,canInteract,setSleep,playSound,compact}){
   document.querySelectorAll('button[data-prop]').forEach(button=>{
     button.addEventListener('click',event=>act(button.dataset.prop,event));
   });
+
+  // Two seconds in, one silent gust turns the book from GameDesigner to Zachary
+  // and a hairline caption invites the first touch. Any earlier gesture cancels
+  // the demo so it never plays over the player's own action.
+  let introTimer,introDone=false,gustTimer;
+  function gust(){
+    room.dataset.gust='';
+    clearTimeout(gustTimer);
+    gustTimer=setTimeout(()=>{delete room.dataset.gust},1250);
+  }
+  function showHint(){
+    const hint=document.getElementById('deskHint');
+    if(!hint)return;
+    hint.classList.remove('show');
+    void hint.offsetWidth;
+    hint.classList.add('show');
+    setTimeout(()=>hint.classList.remove('show'),4600);
+  }
+  function introduce(){
+    if(introDone||motion.matches||!canInteract())return;
+    introDone=true;
+    gust();
+    if(room.dataset.book==='ready'&&bookTo===0)bookTo=1;
+    showHint();
+    redraw();
+  }
+  introTimer=setTimeout(introduce,2000);
+  window.addEventListener('pointerdown',()=>{introDone=true;clearTimeout(introTimer)},{capture:true,once:true});
 }

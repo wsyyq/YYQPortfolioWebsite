@@ -7,11 +7,11 @@
 <meta name="description" content="杨远秋的游戏策划作品集，点击笔记本屏幕进入。">
 <title>杨远秋 · 游戏策划作品集</title>
 <link rel="icon" type="image/png" href="art/marks/yyq-icon.png">
-<link rel="stylesheet" href="desk/style.css?v=b02">
+<link rel="stylesheet" href="desk/style.css?v=studio-gust1">
 <script defer src="desk/compact.js?v=studio-polish"></script>
 <script defer src="desk/scene.js?v=studio-polish"></script>
 <script defer src="desk/audio.js?v=studio-polish"></script>
-<script defer src="desk/props.js?v=studio-polish"></script>
+<script defer src="desk/props.js?v=studio-gust1"></script>
 <script defer src="desk/desk.js?v=studio-polish"></script>
 </head>
 <body data-view="desk">
@@ -19,6 +19,7 @@
  <div class="plate">
   <img class="studioPhoto" src="art/studio-preview.webp?v=rain6" width="1672" height="941" alt="" fetchpriority="high">
   <div class="windowRain"></div>
+  <div class="windGust" aria-hidden="true"></div>
   <div class="deskLight"></div>
   <canvas id="propArt" width="1672" height="941" aria-hidden="true"></canvas>
   <div id="propTargets">
@@ -36,6 +37,7 @@
  <a id="openDirect" href="archive/index.html" target="_blank" rel="noopener" aria-label="嵌入受限，在独立标签页打开作品集" title="嵌入受限，在独立标签页打开作品集" hidden><span aria-hidden="true">↗</span></a>
 </div>
 <button id="showDesk" type="button" aria-label="返回桌面" title="返回桌面" hidden><span aria-hidden="true">↙</span></button>
+<div id="deskHint" role="status" aria-live="polite"><i aria-hidden="true"></i><span>桌上的物件可以点击</span><i aria-hidden="true"></i></div>
 <noscript><a class="noScript" href="archive/index.html" aria-label="直接进入作品集">↗</a></noscript>
 </body>
 </html>

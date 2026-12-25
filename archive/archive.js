@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),num=n=>String(n).padStart(2,'0')
 $('classic').hash=location.hash
 const draw=createField($('scene')), motion=matchMedia('(prefers-reduced-motion: reduce)')
-const state={phase:'gate',ready:false,zoom:0,pos:0,progress:0,form:0,focus:0,reduce:motion.matches}
+const state={phase:'gate',ready:false,lit:false,justLit:false,zoom:0,pos:0,progress:0,form:0,focus:0,reduce:motion.matches}
 motion.onchange=()=>state.reduce=motion.matches
 let selected=-1,items=[],current=0,busy=false
 const done=new Set()
@@ -139,9 +139,22 @@ async function irisTrip(dir){
  state.route=null;delete document.body.dataset.travel
  layer(gate,1);layer(board,1)
 }
+// Motion.Lab hover-glow / click-shockwave, retimed: the iris stays dim until a
+// real first click, and hovering never lights it. justLit keeps that same click
+// from also starting the trip, so the light-up is actually visible.
+function ignite(){
+ if(state.lit)return
+ state.lit=true;state.justLit=true
+ document.body.dataset.lit=''
+ clearTimeout(state.litTimer)
+ state.litTimer=setTimeout(()=>{state.justLit=false},460)
+}
+addEventListener('pointerdown',()=>{if(state.phase==='gate')ignite()},true)
 async function begin(){
  if(busy||!state.ready||state.phase!=='gate')return
- done.clear();busy=true;sound.cue('dive');syncSound()
+ if(!state.lit||state.justLit){ignite();state.justLit=false;return}
+ // Clues belong to the whole visit now: only a page reload starts a new run.
+ busy=true;sound.cue('dive');syncSound()
  draw.morph(document.querySelectorAll('h1 span,.signature'),'sink',state.reduce)
  selected=-1;state.focus=0
  await irisTrip(1)
