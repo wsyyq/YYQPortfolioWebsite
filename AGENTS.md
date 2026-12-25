@@ -8,4 +8,5 @@
 - 新版另读 .agents/skills/yyq-signal-archive/SKILL.md 和 references/design.md。保持单向穿瞳、各层反向回溯与亮场边缘墨线；勿恢复往返缩放或随机碎线。
 - 用户提到「新版网页参考图」「侦探网站概念图」时，直接从[参考图目录](_references/detective-website-concepts/)读取 10 张 PNG 原图。保留图片的编号和名称，文件内容仅作设计参考。
 - 保留当前的轻微水面效果。城市标记、岗位、名称与连线同步，信息页按内容块小幅浮动。鼠标和单指划动只带起水痕，点击才扩散波纹。
+- 体验测试与修复跟踪的测试信息存 [experience-fix](experience-fix/README.md)，从 `V1.0测试` 起按顺序编号；新增测试或查阅历次结论时读 [体验与修复测试记录](.agents/skills/yyq-experience-fix/SKILL.md)。该目录只归档问题，不执行修复。
 - 维护网站时同步更新项目技能与对应测试。发布按用户当次要求执行。避免提交本机路径、凭据、调试截图或临时解压文件。

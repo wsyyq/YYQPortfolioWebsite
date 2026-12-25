@@ -19,6 +19,7 @@ node desk/serve.cjs
 
 - [`$yyq-portfolio`](.agents/skills/yyq-portfolio/SKILL.md) 用于维护内容、地图、音乐、交互、离线版和发布流程。
 - [`$ui-design-system`](.agents/skills/ui-design-system/SKILL.md) 是随仓库保存的 UI 设计技能，包含布局、色彩、组件与动效参考。
+- [`$yyq-experience-fix`](.agents/skills/yyq-experience-fix/SKILL.md) 记录体验测试与修复跟踪的编号编排和历次测试结论；测试信息存 [`experience-fix`](experience-fix/README.md)，从 `V1.0测试` 起按序追加，只记录问题、不执行修复。
 - 若客户端未识别技能，可直接让助手先读 `AGENTS.md` 和对应的 `SKILL.md`。新机器上的 GitHub 登录需要在本机完成。
 
 ## [新版回溯档案](archive/index.html)
