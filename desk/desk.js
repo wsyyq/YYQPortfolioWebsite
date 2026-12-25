@@ -16,6 +16,7 @@ let site=new URLSearchParams(location.search).get('site')==='portfolio'?'portfol
 let page,view='desk',width,height,zoom=0,parallax=0,desiredPan=0;
 let animation,frame=0,last=0,waitingForFrame;
 let screenOff=false;
+let lift=0,desiredLift=0,drag=null,suppressClick=false;
 
 // Map the native iframe viewport to the four corners of the 3D screen.
 function screenMatrix(corners){
@@ -34,9 +35,13 @@ function render(time){
   frame=0;
   const dt=Math.max(0,Math.min(50,time-last));
   last=time;
-  if(!motion.matches)parallax+=(desiredPan-parallax)*(1-Math.exp(-dt/103));
-  else parallax=0;
+  const follow=1-Math.exp(-dt/103);
+  if(!motion.matches){
+    parallax+=(desiredPan-parallax)*follow;
+    lift+=(desiredLift-lift)*follow;
+  }else parallax=lift=0;
   if(Math.abs(desiredPan-parallax)<.002)parallax=desiredPan;
+  if(Math.abs(desiredLift-lift)<.002)lift=desiredLift;
   if(animation){
     const t=motion.matches?1:Math.min(1,(time-animation.start)/970);
     const easing=t*t*t*(t*(6*t-15)+10);
@@ -47,8 +52,8 @@ function render(time){
     }
   }
   if(zoom===1){screenLayer.style.transform='none';pages.style.width='100%';pages.style.transform='none';pages.dataset.scale='1';}
-  else screenLayer.style.transform='matrix3d('+screenMatrix(studio.draw(zoom,parallax))+')';
-  if(animation||Math.abs(desiredPan-parallax)>.002&&!motion.matches)requestDraw();
+  else screenLayer.style.transform='matrix3d('+screenMatrix(studio.draw(zoom,parallax,lift))+')';
+  if(animation||!motion.matches&&(Math.abs(desiredPan-parallax)>.002||Math.abs(desiredLift-lift)>.002))requestDraw();
 }
 function requestDraw(){
   if(!frame)frame=requestAnimationFrame(render);
@@ -79,7 +84,7 @@ function setView(next){
 }
 function moveCamera(to){
   if(animation||(to===1&&(view!=='desk'||screenOff))||(to===0&&view!=='site'))return;
-  desiredPan=0;
+  desiredPan=desiredLift=0;
   if(to===0)message('presence',{active:false});
   setView(to?'entering':'returning');
   animation={to,from:zoom,start:performance.now()};
@@ -134,6 +139,7 @@ window.addEventListener('message',e=>{
 });
 screenButton.addEventListener('click',()=>{deskAudio.unlock();moveCamera(1);});
 bindDeskProps({
+  compact:studio.compact,
   playSound:deskAudio.play,
   canInteract:()=>view==='desk'&&!animation,
   setSleep(off){
@@ -148,15 +154,54 @@ bindDeskProps({
 });
 returnButton.addEventListener('click',()=>moveCamera(0));
 window.addEventListener('pointermove',e=>{
-  if(view!=='desk'||e.pointerType==='touch'||motion.matches)return;
+  if(view!=='desk'||e.pointerType!=='mouse'||motion.matches)return;
   desiredPan=Math.max(-1,Math.min(1,e.clientX/width*2-1));
   requestDraw();
 },{passive:true});
-document.documentElement.addEventListener('pointerleave',()=>{
-  desiredPan=0;requestDraw();
+const clampPan=value=>Math.max(-1,Math.min(1,value));
+window.addEventListener('pointerdown',event=>{
+  suppressClick=false;
+  if(view!=='desk'||!studio.compact.isActive()||event.pointerType==='mouse'||!event.isPrimary)return;
+  drag={
+    id:event.pointerId,x:event.clientX,y:event.clientY,pan:desiredPan,lift:desiredLift,moved:false,
+    button:event.target.closest('.compactTargets button,#openScreen')
+  };
+},{passive:true});
+window.addEventListener('pointermove',event=>{
+  if(!drag||event.pointerId!==drag.id)return;
+  const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+  if(!drag.moved&&Math.hypot(dx,dy)<8)return;
+  drag.moved=true;
+  suppressClick=true;
+  if(motion.matches)return;
+  desiredPan=clampPan(drag.pan-dx/90);
+  desiredLift=clampPan(drag.lift-dy/105);
+  requestDraw();
+},{passive:true});
+window.addEventListener('pointerup',event=>{
+  if(event.pointerId!==drag?.id)return;
+  const {button,moved}=drag;
+  drag=null;
+  if(moved||!button||button.disabled)return;
+  // Touch browsers can suppress the compatibility click after a preceding drag.
+  // Activate once on release, preserving the touch location for the pad buttons.
+  suppressClick=true;
+  button.dispatchEvent(new MouseEvent('click',{
+    bubbles:true,cancelable:true,detail:1,clientX:event.clientX,clientY:event.clientY
+  }));
+},{passive:true});
+window.addEventListener('pointercancel',event=>{if(event.pointerId===drag?.id)drag=null;},{passive:true});
+window.addEventListener('click',event=>{
+  if(!suppressClick||!event.detail||!event.isTrusted)return;
+  suppressClick=false;
+  event.preventDefault();
+  event.stopPropagation();
+},true);
+document.documentElement.addEventListener('pointerleave',event=>{
+  if(event.pointerType==='mouse'&&!drag){desiredPan=desiredLift=0;requestDraw();}
 });
 window.addEventListener('resize',resize);
-motion.addEventListener('change',requestDraw);
+motion.addEventListener('change',()=>{if(motion.matches)desiredPan=desiredLift=0;requestDraw();});
 mount(site,location.hash);
 resize();
 screenLayer.style.transform='matrix3d('+screenMatrix(studio.draw(0,0))+')';

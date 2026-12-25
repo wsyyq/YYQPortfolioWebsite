@@ -1,6 +1,12 @@
 'use strict';
 function createStudio(room){
  const plate=room.querySelector('.plate'), pages=document.getElementById('pages');
+ const compactViews={
+  phone:createCompactStudio(room,'phone'),
+  tablet:createCompactStudio(room,'tablet')
+ };
+ const coarse=matchMedia('(pointer: coarse)');
+ let activeCompact;
  const photo=plate.querySelector('.studioPhoto');
  const connection=navigator.connection;
  const keepPreview=connection?.saveData||/^(slow-)?2g$/.test(connection?.effectiveType||'');
@@ -31,8 +37,38 @@ function createStudio(room){
  const mix=(a,b,t)=>a+(b-a)*t;
  const ramp=x=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t)};
  let w,h;
- function resize(x,y){w=x;h=y;}
- function draw(z,pan){
+ function framePage(width){
+  if(pages.dataset.scale===String(width))return;
+  pages.dataset.scale=width;
+  pages.style.width=width*100+'%';
+  pages.style.transformOrigin='0 0';
+  pages.style.transform=`scaleX(${1/width})`;
+ }
+ function resize(x,y){
+  w=x;h=y;
+  const aspect=w/h;
+  const phone=w<=700&&aspect<=.68;
+  // Open foldables are generally near-square. Also cover portrait tablets
+  // and touch-first 4:3 tablets when they rotate into landscape.
+  const tablet=!phone&&w>=520&&aspect>=.55&&aspect<=1.35&&
+    (coarse.matches?w<=1440:w<=1150||aspect<=.95);
+  activeCompact=null;
+  room.dataset.layout='desktop';
+  for(const [format,camera] of Object.entries(compactViews)){
+   if(camera.use(format==='phone'?phone:tablet)){
+    activeCompact=camera;
+    room.dataset.layout=format;
+   }
+  }
+ }
+ function draw(z,pan,lift=0){
+  if(activeCompact){
+   // The archive can reflow to the physical screen. Keep the scrollable
+   // portfolio at its native width so zooming never clamps its scroll.
+   const screenRatio=room.dataset.layout==='phone'?415/242:413/247;
+   framePage(pages.dataset.site==='portfolio'?1:mix(screenRatio*(h/w),1,z));
+   return activeCompact.draw(w,h,z,pan,lift);
+  }
   const aspect=w/h, landscape=ramp((aspect-.58)/.8), a=pan*(1-z);
   // Aim for a 40% wide laptop screen on desktop. Preserve the cabinet top and handwritten title.
   const frameWidth=Math.max(mix(638,1155,landscape),Math.min(1450,aspect*640));
@@ -56,10 +92,14 @@ function createStudio(room){
   // Never reflow the scrollable portfolio while moving the camera: a shorter
   // document would clamp scrollY before the return trip completes.
   const wide=pages.dataset.site==='portfolio'?1:(screenW/screenH/aspect)*(1-z)+z;
-  if(pages.dataset.scale!==String(wide)){
-   pages.dataset.scale=wide;pages.style.width=wide*100+'%';pages.style.transformOrigin='0 0';pages.style.transform=`scaleX(${1/wide})`;
-  }
+  framePage(wide);
   return box;
  }
- return {draw,resize};
+ const compact={
+  isActive:()=>Boolean(activeCompact),
+  padAt:(x,y)=>activeCompact?.padAt(x,y)??-1,
+  paint:frame=>activeCompact?.paint(frame),
+  onReady:redraw=>Object.values(compactViews).forEach(camera=>camera.onReady(redraw))
+ };
+ return {draw,resize,compact};
 }

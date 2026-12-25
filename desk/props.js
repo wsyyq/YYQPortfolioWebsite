@@ -1,6 +1,6 @@
 'use strict';
 
-function bindDeskProps({openArchive,canInteract,setSleep,playSound}){
+function bindDeskProps({openArchive,canInteract,setSleep,playSound,compact}){
   const room=document.querySelector('#room');
   const canvas=document.querySelector('#propArt'),ctx=canvas.getContext('2d');
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -20,6 +20,8 @@ function bindDeskProps({openArchive,canInteract,setSleep,playSound}){
   function redraw(){
     if(!frame)frame=requestAnimationFrame(paint);
   }
+  compact.onReady(redraw);
+  window.addEventListener('resize',redraw);
   function tile(image,sx,sy,w,h,x,y,a=1){
     if(!image.complete||!image.naturalWidth||a<=0)return;
     ctx.globalAlpha=a;
@@ -39,9 +41,21 @@ function bindDeskProps({openArchive,canInteract,setSleep,playSound}){
       const direction=Math.sign(bookTo-bookPosition);
       bookPosition+=direction*Math.min(dt/690,Math.abs(bookTo-bookPosition));
     }
-    if(!ctx)return;
-    ctx.clearRect(0,0,canvas.width,canvas.height);
+    const push=(start,duration)=>Math.max(0,Math.min(1,(duration-(now-start))/(duration-90)));
+    const pad=push(padAt,460),key=push(keyAt,240),mouse=push(mouseAt,205);
+    if(compact.isActive())compact.paint({water,padKey,pad,key,mouse,book:bookPosition});
+    else if(ctx){
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      paintDesktop(pad,key,mouse);
+    }
+    const index=Math.round(bookPosition*maxBookFrame);
+    room.dataset.bookFrame=index;
+    if(bookPosition===bookTo)room.dataset.page=bookTo?'zachary':'gamedesign';
 
+    if(water!==requested||bookPosition!==bookTo||now-padAt<460||now-keyAt<240||now-mouseAt<205)redraw();
+    else last=0;
+  }
+  function paintDesktop(pad,key,mouse){
     if(water>0){
       const upper=Math.ceil(water),lower=Math.floor(water);
       tile(presses,upper*128,0,128,40,344,411);
@@ -53,18 +67,12 @@ function bindDeskProps({openArchive,canInteract,setSleep,playSound}){
         ctx.restore();
       }
     }
-    const push=(start,duration)=>Math.max(0,Math.min(1,(duration-(now-start))/(duration-90)));
-    if(push(padAt,460)>0)tile(presses,padKey*88,40,88,56,345,547,push(padAt,460));
-    if(push(keyAt,240)>0)tile(presses,0,96,49,25,692,541,push(keyAt,240));
-    if(push(mouseAt,205)>0)tile(presses,80,96,65,34,1169,600,push(mouseAt,205));
+    if(pad>0)tile(presses,padKey*88,40,88,56,345,547,pad);
+    if(key>0)tile(presses,0,96,49,25,692,541,key);
+    if(mouse>0)tile(presses,80,96,65,34,1169,600,mouse);
 
     const index=Math.round(bookPosition*maxBookFrame);
-    room.dataset.bookFrame=index;
     if(index>0)tile(book,index%5*784,Math.floor(index/5)*344,784,344,64,556);
-    if(bookPosition===bookTo)room.dataset.page=bookTo?'zachary':'gamedesign';
-
-    if(water!==requested||bookPosition!==bookTo||now-padAt<460||now-keyAt<240||now-mouseAt<205)redraw();
-    else last=0;
   }
   function power(off){
     sleeping=off;
@@ -72,21 +80,22 @@ function bindDeskProps({openArchive,canInteract,setSleep,playSound}){
     for(const el of document.querySelectorAll('[data-prop=keyboard]'))el.setAttribute('aria-label',off?'按键盘亮屏':'按键盘熄屏');
     for(const el of document.querySelectorAll('[data-prop=mouse]'))el.setAttribute('aria-label',off?'点击鼠标亮屏':'点击鼠标进入回溯档案');
   }
-  function act(prop){
+  function act(prop,event){
     if(!canInteract())return;
     switch(prop){
       case 'cup':
-        if(requested===3||room.dataset.presses!=='ready')return;
+        if(requested===3||!compact.isActive()&&room.dataset.presses!=='ready')return;
         room.dataset.sips=String(++requested);
         break;
       case 'pad':
-        if(room.dataset.presses!=='ready')return;
-        padKey=sequence++%keys.length;
+        if(!compact.isActive()&&room.dataset.presses!=='ready')return;
+        padKey=event.detail?compact.padAt(event.clientX,event.clientY):-1;
+        if(padKey<0)padKey=sequence++%keys.length;
         room.dataset.padKey=keys[padKey];
         padAt=performance.now();
         break;
       case 'book':
-        if(room.dataset.book!=='ready')return;
+        if(!compact.isActive()&&room.dataset.book!=='ready')return;
         bookTo=bookTo?0:1;
         break;
       case 'keyboard':
@@ -109,6 +118,6 @@ function bindDeskProps({openArchive,canInteract,setSleep,playSound}){
     redraw();
   }
   document.querySelectorAll('button[data-prop]').forEach(button=>{
-    button.addEventListener('click',()=>act(button.dataset.prop));
+    button.addEventListener('click',event=>act(button.dataset.prop,event));
   });
 }

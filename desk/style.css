@@ -4,7 +4,7 @@
 body{margin:0;overflow:hidden;min-height:100dvh}
 button{font:inherit;cursor:pointer}
 #display,#pages,iframe,#openScreen,#openDirect{position:absolute;inset:0;width:100%;height:100%}
-#room{position:fixed;inset:0;background:linear-gradient(#101d24,#0e141a 48%,#1e1817 78%,#151517);overflow:hidden;pointer-events:none}
+#room{position:fixed;inset:0;background:linear-gradient(#101d24,#0e141a 48%,#1e1817 78%,#151517);overflow:hidden;overflow:clip;pointer-events:none}
 .plate{position:absolute;top:0;left:0;width:1672px;height:941px;transform-origin:0 0}
 .studioPhoto{position:absolute;inset:0;display:block;width:100%;height:100%}
 #room:is([data-art=loading],[data-art=unavailable]) .studioPhoto{visibility:hidden}
@@ -64,3 +64,37 @@ body:not([data-view=desk]) #openScreen{display:none}
 body:not([data-view=site]) #pages{pointer-events:none}
 button:focus-visible,a:focus-visible{outline:2px solid white;outline-offset:4px}
 .noScript{left:5vw;bottom:14vh;color:white}
+
+#room:not([data-layout=phone]) .compactPlate[data-format=phone],
+#room:not([data-layout=tablet]) .compactPlate[data-format=tablet],
+#room:is([data-layout=phone],[data-layout=tablet]) > .plate:not(.compactPlate){display:none}
+.compactPlate{--cabinet-sheen:53}
+.compactPhoto,.compactProps,.compactTargets,.compactRain,.compactCabinet{position:absolute;inset:0;width:100%;height:100%}
+.compactProps{pointer-events:none}
+.compactRain{
+  background:
+    repeating-linear-gradient(90deg,transparent 0 25px,#b6dfef61 26px,transparent 27px 68px),
+    repeating-linear-gradient(90deg,transparent 0 47px,#79b6d648 48px,transparent 49px 94px);
+  mask-image:repeating-linear-gradient(0deg,transparent 0 17px,#000 22px,transparent 37px 93px);
+  mask-size:100% 186px;
+  mix-blend-mode:screen;
+  opacity:.36;
+  animation:compactRainFall 1.65s linear infinite;
+}
+@keyframes compactRainFall{to{mask-position:0 186px}}
+[data-format=phone] .compactRain{clip-path:path('M 0 0 H 42 L 65 298 H 0 Z M 62 0 H 415 V 298 H 84 Z M 0 323 H 67 L 89 588 H 0 Z M 89 323 H 416 V 583 H 111 Z')}
+[data-format=tablet] .compactRain{clip-path:path('M 0 0 H 73 L 89 183 H 0 Z M 93 0 H 431 V 183 H 109 Z M 0 209 H 92 L 109 458 H 0 Z M 113 211 H 433 V 381 L 200 391 L 204 455 H 136 Z')}
+.compactCabinet{
+  background:linear-gradient(112deg,transparent 37%,#efc38a10 43%,#fff4de18 46%,transparent 50%,transparent 61%,#f6d7ac10 62%,transparent 64%);
+  background-size:62% 100%;
+  background-repeat:no-repeat;
+  background-position:calc(var(--cabinet-sheen)*1%) 0;
+  mix-blend-mode:screen;
+}
+[data-format=phone] .compactCabinet{clip-path:polygon(62.1% 16.5%,85.2% 16.4%,83.5% 32.7%,60.7% 31.3%)}
+[data-format=tablet] .compactCabinet{clip-path:polygon(60.2% 21.8%,78.1% 21.8%,77.2% 41.4%,60.2% 41.8%)}
+.compactTargets .prop:focus-visible{outline:0;background:#aed9f01c}
+body:not([data-view=desk]) .compactTargets{display:none}
+body:not([data-view=desk]) .compactRain{animation-play-state:paused}
+body[data-view=desk]:has(#room:is([data-layout=phone],[data-layout=tablet])){touch-action:none}
+@media(prefers-reduced-motion:reduce){.compactRain{animation:none}}
