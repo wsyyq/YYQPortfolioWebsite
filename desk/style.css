@@ -16,16 +16,16 @@ button{font:inherit;cursor:pointer}
  mask-image:repeating-linear-gradient(0deg,transparent 0 11px,#000 12px 24px,transparent 25px 47px);
  animation:rainFall 1.55s linear infinite;opacity:.58}
 @keyframes rainFall{to{background-position:-210px 98px,-301px 145px}}
-/* Motion.Lab canvas-snow (wind drift) + a soft cold sweep. One silent gust
-   opens the scene and turns the book from GameDesigner to Zachary. */
-.windGust{position:absolute;inset:0;pointer-events:none;opacity:0;mix-blend-mode:screen;
- background:linear-gradient(104deg,transparent 32%,#c9e4f015 44%,#e2f2ff24 50%,transparent 62%);
- background-size:260% 100%;background-position:120% 0}
+/* Motion.Lab canvas-snow (wind drift) + a soft cold sweep. One gust blows
+   right-to-left, turns the book from GameDesigner to Zachary, and is heard. */
+.windGust{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;mix-blend-mode:screen;
+ background:linear-gradient(256deg,transparent 32%,#c9e4f015 44%,#e2f2ff24 50%,transparent 62%);
+ background-size:260% 100%;background-position:-40% 0}
 #room[data-gust] .windGust{animation:gustPass 1.25s cubic-bezier(.19,.8,.27,1) both}
 #room[data-gust] .windowRain{animation:rainFall .62s linear infinite,rainDrift 1.25s cubic-bezier(.19,.8,.27,1) both}
 #room[data-gust] .compactRain{animation:compactRainFall .82s linear infinite,rainDrift 1.25s cubic-bezier(.19,.8,.27,1) both}
-@keyframes gustPass{0%{opacity:0;background-position:120% 0}22%{opacity:1}100%{opacity:0;background-position:-40% 0}}
-@keyframes rainDrift{0%,100%{transform:translateX(0)}55%{transform:translateX(-16px)}}
+@keyframes gustPass{0%{opacity:0;background-position:-40% 0}22%{opacity:1}100%{opacity:0;background-position:120% 0}}
+@keyframes rainDrift{0%{transform:translateX(10px)}55%{transform:translateX(-16px)}100%{transform:translateX(0)}}
 @media(prefers-reduced-motion:reduce){#room[data-gust] .windGust,#room[data-gust] .windowRain,#room[data-gust] .compactRain{animation:none}}
 body:not([data-view=desk]) .windowRain{animation-play-state:paused}
 #propArt,#propTargets{position:absolute;inset:0}

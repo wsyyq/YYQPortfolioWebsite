@@ -1,6 +1,6 @@
 # 工作室音频来源
 
-桌面使用 Freesound 的 CC0 现场录音，不使用站外热链或音乐。各来源页均标注 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。只从公开预览裁取所需片段、将电平调整为适合交互的音量、导出单声道 PCM；雨声另外做了循环交叉淡化。
+桌面使用 Freesound 的 CC0 现场录音，不使用站外热链或音乐。各来源页均标注 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。只从公开预览裁取所需片段、将电平调整为适合交互的音量、导出单声道 PCM；雨声另外做了循环交叉淡化。开场阵风不是录音，由 `desk/audio.js` 用 Web Audio 实时合成滤波噪声，因此下表无对应文件。
 
 | 文件 | 录音 |
 | --- | --- |

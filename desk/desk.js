@@ -143,6 +143,7 @@ screenButton.addEventListener('click',()=>{deskAudio.unlock();moveCamera(1);});
 bindDeskProps({
   compact:studio.compact,
   playSound:deskAudio.play,
+  gustSound:deskAudio.gust,
   canInteract:()=>view==='desk'&&!animation,
   setSleep(off){
     screenOff=off;

@@ -1,6 +1,6 @@
 'use strict';
 
-function bindDeskProps({openArchive,canInteract,setSleep,playSound,compact}){
+function bindDeskProps({openArchive,canInteract,setSleep,playSound,gustSound,compact}){
   const room=document.querySelector('#room');
   const canvas=document.querySelector('#propArt'),ctx=canvas.getContext('2d');
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -123,15 +123,22 @@ function bindDeskProps({openArchive,canInteract,setSleep,playSound,compact}){
     button.addEventListener('click',event=>act(button.dataset.prop,event));
   });
 
-  // Two seconds in, one silent gust turns the book from GameDesigner to Zachary
+  // Two seconds in, one audible gust turns the book from GameDesigner to Zachary
   // and a hairline caption invites the first touch. Any earlier gesture cancels
   // the demo so it never plays over the player's own action.
   let introTimer,introDone=false,gustTimer;
-  function gust(){
+  function sweep(){
     room.dataset.gust='';
     clearTimeout(gustTimer);
     gustTimer=setTimeout(()=>{delete room.dataset.gust},1250);
   }
+  function gust(){
+    sweep();
+    gustSound();
+  }
+  // Autoplay may delay the wind sound to the first gesture; show the same
+  // sweep again then, without replaying the page turn or the caption.
+  document.addEventListener('gustdelayed',()=>{if(canInteract())sweep()});
   function showHint(){
     const hint=document.getElementById('deskHint');
     if(!hint)return;
